@@ -1,0 +1,144 @@
+<?php
+// app/Http/Controllers/Admin/AdminController.php
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Models\Template;
+use App\Models\Setting;
+use App\Models\QuotaHistory;
+use App\Models\ActivityLog;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class AdminController extends Controller
+{
+    // ==========================================
+    // 3.1 MANAJEMEN USER & KUOTA
+    // ==========================================
+
+    public function usersIndex()
+    {
+        $users = User::withCount('invitations')->latest()->paginate(10);
+        return view('admin.users.index', compact('users'));
+    }
+
+    public function tambahKuotasi(Request $request, User $user)
+    {
+        // dd($user);
+        $request->validate([
+            'jumlah' => ['required', 'integer', 'min:1'],
+            'keterangan' => ['nullable', 'string', 'max:255']
+        ]);
+
+        DB::transaction(function () use ($request, $user) {
+            // Tambah kuota user
+            $user->increment('kuota', $request->jumlah);
+
+            // Catat riwayat kuota
+            QuotaHistory::create([
+                'user_id' => $user->id,
+                'jumlah' => $request->jumlah,
+                'tipe' => 'penambahan',
+                'keterangan' => $request->keterangan ?? 'Top-up kuota oleh Admin'
+            ]);
+
+            // Catat log aktivitas
+            ActivityLog::create([
+                'user_id' => auth()->id(),
+                'aksi' => 'TOP_UP_KUOTA',
+                'deskripsi' => "Menambahkan kuota sebanyak {$request->jumlah} untuk user: {$user->email}",
+                'ip_address' => $request->ip()
+            ]);
+        });
+
+        return back()->with('success', "Berhasil menambahkan kuota ke akun {$user->name}.");
+    }
+
+    // ==========================================
+    // 3.2 MANAJEMEN TEMPLATE & KATALOG
+    // ==========================================
+
+    public function templatesIndex()
+    {
+        $templates = Template::latest()->paginate(10);
+        return view('admin.templates.index', compact('templates'));
+    }
+
+    public function storeTemplate(Request $request)
+    {
+        // Auto-generate slug dari nama_template jika tidak dikirim dari form
+        $request->merge([
+            'slug' => $request->slug ?? \Illuminate\Support\Str::slug($request->nama_template)
+        ]);
+        $request->validate([
+            'nama_template' => ['required', 'string', 'max:255'],
+            'slug' => ['required', 'string', 'unique:templates,slug'],
+            'deskripsi' => ['nullable', 'string'],
+            'preview_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048']
+        ]);
+
+        $imagePath = null;
+        if ($request->hasFile('preview_image')) {
+            $imagePath = $request->file('preview_image')->store('templates', 'public');
+        }
+
+        Template::create([
+            'nama_template' => $request->nama_template,
+            'slug' => $request->slug,
+            'deskripsi' => $request->deskripsi,
+            'preview_image' => $imagePath,
+            'is_active' => true
+        ]);
+
+        return back()->with('success', 'Template baru berhasil ditambahkan.');
+    }
+
+    // ==========================================
+    // 3.3 PENGATURAN SISTEM & WHATSAPP PUSAT
+    // ==========================================
+
+    public function settingsIndex()
+    {
+        $settings = Setting::all()->pluck('value', 'key');
+        return view('admin.settings.index', compact('settings'));
+    }
+
+    public function updateSettings(Request $request)
+    {
+        $request->validate([
+            'whatsapp_admin' => ['required', 'string', 'max:20'],
+            'site_name' => ['required', 'string', 'max:255']
+        ]);
+
+        foreach ($request->only(['whatsapp_admin', 'site_name']) as $key => $value) {
+            Setting::updateOrCreate(['key' => $key], ['value' => $value]);
+        }
+
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'aksi' => 'UPDATE_SETTINGS',
+            'deskripsi' => 'Memperbarui konfigurasi sistem/WhatsApp pusat',
+            'ip_address' => $request->ip()
+        ]);
+
+        return back()->with('success', 'Pengaturan sistem berhasil diperbarui.');
+    }
+
+    // ==========================================
+    // 3.4 LOG AKTIVITAS OTOMATIS (AUDIT TRAIL)
+    // ==========================================
+
+    public function logsIndex(Request $request)
+    {
+        $query = ActivityLog::with('user')->latest();
+
+        if ($request->filled('search')) {
+            $query->where('aksi', 'like', '%' . $request->search . '%')
+                ->orWhere('deskripsi', 'like', '%' . $request->search . '%');
+        }
+
+        $logs = $query->paginate(15);
+        return view('admin.logs.index', compact('logs'));
+    }
+}

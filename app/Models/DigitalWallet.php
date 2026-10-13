@@ -1,0 +1,11 @@
+<?php
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class DigitalWallet extends Model
+{
+    protected $guarded = ['id'];
+
+    public function invitation() { return $this->belongsTo(Invitation::class); }
+}
