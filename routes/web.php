@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\AdminController;
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     // Dashboard & Users
+    Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
     Route::get('/users', [AdminController::class, 'usersIndex'])->name('users.index');
     Route::post('/users/{user}/tambah-kuota', [AdminController::class, 'tambahKuotasi'])->name('users.topup');
 
@@ -59,6 +60,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Route Customer (Dilindungi middleware auth)
 Route::middleware(['auth'])->prefix('customer')->name('customer.')->group(function () {
+    Route::get('/dashboard', [InvitationController::class, 'dashboard'])->name('dashboard');
     Route::post('/invitations', [InvitationController::class, 'store'])->name('invitations.store');
     Route::get('/request-quota', [InvitationController::class, 'requestQuota'])->name('request.quota');
 

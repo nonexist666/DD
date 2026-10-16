@@ -16,6 +16,17 @@ use Illuminate\Support\Str;
 
 class AdminController extends Controller
 {
+    public function dashboard()
+    {
+        $totalUsers = User::count();
+        $totalInvitations = \App\Models\Invitation::count();
+        $totalTemplates = Template::count();
+        $totalTransactions = \App\Models\Transaction::where('status', 'success')->sum('amount');
+        $recentLogs = ActivityLog::with('user')->latest()->take(5)->get();
+
+        return view('admin.dashboard', compact('totalUsers', 'totalInvitations', 'totalTemplates', 'totalTransactions', 'recentLogs'));
+    }
+
     // ==========================================
     // 3.1 MANAJEMEN USER & KUOTA
     // ==========================================

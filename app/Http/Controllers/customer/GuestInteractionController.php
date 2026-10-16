@@ -86,7 +86,7 @@ class GuestInteractionController extends Controller
 
         $namaTamu = $guest ? $guest->nama_tamu : 'Tamu Undangan';
 
-        return view('frontend.templates.show', compact('invitation', 'namaTamu'));
+        return view('frontend.templates.index', compact('invitation', 'namaTamu'));
     }
 
     /**

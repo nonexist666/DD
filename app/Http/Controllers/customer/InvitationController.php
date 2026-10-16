@@ -15,6 +15,19 @@ use Illuminate\Support\Str;
 class InvitationController extends Controller
 {
     /**
+     * Tampilkan Dashboard Customer
+     */
+    public function dashboard()
+    {
+        $user = auth()->user();
+        $invitations = $user->invitations()->with(['template', 'guests', 'rsvps'])->latest()->get();
+        $templates = \App\Models\Template::where('is_active', true)->get();
+        $transactions = $user->transactions()->latest()->get();
+
+        return view('customer.dashboard', compact('user', 'invitations', 'templates', 'transactions'));
+    }
+
+    /**
      * 4.1 Logika Pembuatan Undangan Baru
      */
     public function store(Request $request)
