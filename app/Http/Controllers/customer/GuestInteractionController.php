@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
-use App\Models\Invitation;
 use App\Models\Guest;
+use App\Models\Invitation;
 use App\Models\Rsvp;
 use App\Models\Wish;
 use Illuminate\Http\Request;
@@ -20,14 +20,14 @@ class GuestInteractionController extends Controller
         $this->authorize('update', $invitation);
 
         $request->validate([
-            'nama_tamu' => ['required', 'string', 'max:255']
+            'nama_tamu' => ['required', 'string', 'max:255'],
         ]);
 
         Guest::create([
             'invitation_id' => $invitation->id,
-            'nama_tamu'     => $request->nama_tamu,
-            'kode_unik'     => Str::random(10),
-            'status_kirim'  => 'belum'
+            'nama_tamu' => $request->nama_tamu,
+            'kode_unik' => Str::random(10),
+            'status_kirim' => 'belum',
         ]);
 
         return back()->with('success', 'Tamu berhasil ditambahkan ke daftar.');
@@ -41,27 +41,27 @@ class GuestInteractionController extends Controller
         $invitation = Invitation::where('slug', $slug)->firstOrFail();
 
         $request->validate([
-            'nama'       => ['required', 'string', 'max:255'],
-            'kehadiran'  => ['required', 'in:hadir,tidak_hadir,ragu'],
+            'nama' => ['required', 'string', 'max:255'],
+            'kehadiran' => ['required', 'in:hadir,tidak_hadir,ragu'],
             'jumlah_pax' => ['required', 'integer', 'min:1'],
-            'pesan'      => ['nullable', 'string', 'max:1000']
+            'pesan' => ['nullable', 'string', 'max:1000'],
         ]);
 
         // 1. Simpan RSVP
         Rsvp::create([
             'invitation_id' => $invitation->id,
-            'nama'          => $request->nama,
-            'kehadiran'     => $request->kehadiran,
-            'jumlah_pax'    => $request->jumlah_pax,
+            'nama' => $request->nama,
+            'kehadiran' => $request->kehadiran,
+            'jumlah_pax' => $request->jumlah_pax,
         ]);
 
         // 2. Simpan ucapan ke tabel wishes
         // Simpan ucapan ke tabel wishes
         Wish::create([
             'invitation_id' => $invitation->id,
-            'nama'          => $request->nama,
-            'pesan'         => $request->pesan, // Langsung ambil dari request tanpa fallback string statis
-            'is_visible'    => true
+            'nama' => $request->nama,
+            'pesan' => $request->pesan, // Langsung ambil dari request tanpa fallback string statis
+            'is_visible' => true,
         ]);
 
         return back()->with('success', 'Konfirmasi dan ucapan berhasil dikirim!');
@@ -80,7 +80,7 @@ class GuestInteractionController extends Controller
             ->where('kode_unik', $token)
             ->first();
 
-        if (!$guest && $invitation->guest_token !== $token) {
+        if (! $guest && $invitation->guest_token !== $token) {
             abort(404, 'Tautan undangan atau token tamu tidak valid.');
         }
 
@@ -97,7 +97,7 @@ class GuestInteractionController extends Controller
         $this->authorize('update', $invitation);
 
         $invitation->update([
-            'guest_token' => Str::random(32)
+            'guest_token' => Str::random(32),
         ]);
 
         return back()->with('success', 'Token tamu berhasil diperbarui.');

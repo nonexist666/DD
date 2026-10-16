@@ -1,11 +1,13 @@
 <?php
+
 // app/Http/Controllers/Customer/InvitationController.php
+
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Invitation;
 use App\Models\Setting;
-use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -64,7 +66,7 @@ class InvitationController extends Controller
                     'user_id' => $user->id,
                     'aksi' => 'CREATE_INVITATION',
                     'deskripsi' => "Membuat undangan baru dengan slug: {$request->slug}",
-                    'ip_address' => $request->ip()
+                    'ip_address' => $request->ip(),
                 ]);
             });
 
@@ -72,7 +74,7 @@ class InvitationController extends Controller
                 ->with('success', 'Undangan berhasil dibuat! Kuota Anda telah dikurangi 1.');
 
         } catch (\Exception $e) {
-            return back()->withErrors(['error' => 'Terjadi kesalahan sistem: ' . $e->getMessage()]);
+            return back()->withErrors(['error' => 'Terjadi kesalahan sistem: '.$e->getMessage()]);
         }
     }
 
@@ -90,6 +92,7 @@ class InvitationController extends Controller
             if ($invitation->status !== 'expired') {
                 $invitation->update(['status' => 'expired']);
             }
+
             return view('errors.invitation-expired', compact('invitation'));
         }
 
@@ -102,13 +105,13 @@ class InvitationController extends Controller
     public function requestQuota()
     {
         $user = auth()->user();
-        
+
         // Ambil nomor WhatsApp admin dari tabel settings
         $adminPhone = Setting::where('key', 'whatsapp_admin')->value('value') ?? '6281234567890';
 
         // Format pesan WhatsApp otomatis
         $message = urlencode("Halo Admin, saya *{$user->name}* (Email: {$user->email}) ingin melakukan request penambahan kuota undangan digital. Mohon bantuannya, terima kasih.");
-        
+
         $whatsappUrl = "https://wa.me/{$adminPhone}?text={$message}";
 
         return redirect()->away($whatsappUrl);

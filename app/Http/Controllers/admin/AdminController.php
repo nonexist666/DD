@@ -1,15 +1,18 @@
 <?php
+
 // app/Http/Controllers/Admin/AdminController.php
+
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use App\Models\Template;
-use App\Models\Setting;
-use App\Models\QuotaHistory;
 use App\Models\ActivityLog;
+use App\Models\QuotaHistory;
+use App\Models\Setting;
+use App\Models\Template;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class AdminController extends Controller
 {
@@ -20,6 +23,7 @@ class AdminController extends Controller
     public function usersIndex()
     {
         $users = User::withCount('invitations')->latest()->paginate(10);
+
         return view('admin.users.index', compact('users'));
     }
 
@@ -28,7 +32,7 @@ class AdminController extends Controller
         // dd($user);
         $request->validate([
             'jumlah' => ['required', 'integer', 'min:1'],
-            'keterangan' => ['nullable', 'string', 'max:255']
+            'keterangan' => ['nullable', 'string', 'max:255'],
         ]);
 
         DB::transaction(function () use ($request, $user) {
@@ -40,7 +44,7 @@ class AdminController extends Controller
                 'user_id' => $user->id,
                 'jumlah' => $request->jumlah,
                 'tipe' => 'penambahan',
-                'keterangan' => $request->keterangan ?? 'Top-up kuota oleh Admin'
+                'keterangan' => $request->keterangan ?? 'Top-up kuota oleh Admin',
             ]);
 
             // Catat log aktivitas
@@ -48,7 +52,7 @@ class AdminController extends Controller
                 'user_id' => auth()->id(),
                 'aksi' => 'TOP_UP_KUOTA',
                 'deskripsi' => "Menambahkan kuota sebanyak {$request->jumlah} untuk user: {$user->email}",
-                'ip_address' => $request->ip()
+                'ip_address' => $request->ip(),
             ]);
         });
 
@@ -62,6 +66,7 @@ class AdminController extends Controller
     public function templatesIndex()
     {
         $templates = Template::latest()->paginate(10);
+
         return view('admin.templates.index', compact('templates'));
     }
 
@@ -69,13 +74,13 @@ class AdminController extends Controller
     {
         // Auto-generate slug dari nama_template jika tidak dikirim dari form
         $request->merge([
-            'slug' => $request->slug ?? \Illuminate\Support\Str::slug($request->nama_template)
+            'slug' => $request->slug ?? Str::slug($request->nama_template),
         ]);
         $request->validate([
             'nama_template' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'unique:templates,slug'],
             'deskripsi' => ['nullable', 'string'],
-            'preview_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048']
+            'preview_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ]);
 
         $imagePath = null;
@@ -88,7 +93,7 @@ class AdminController extends Controller
             'slug' => $request->slug,
             'deskripsi' => $request->deskripsi,
             'preview_image' => $imagePath,
-            'is_active' => true
+            'is_active' => true,
         ]);
 
         return back()->with('success', 'Template baru berhasil ditambahkan.');
@@ -101,6 +106,7 @@ class AdminController extends Controller
     public function settingsIndex()
     {
         $settings = Setting::all()->pluck('value', 'key');
+
         return view('admin.settings.index', compact('settings'));
     }
 
@@ -108,7 +114,7 @@ class AdminController extends Controller
     {
         $request->validate([
             'whatsapp_admin' => ['required', 'string', 'max:20'],
-            'site_name' => ['required', 'string', 'max:255']
+            'site_name' => ['required', 'string', 'max:255'],
         ]);
 
         foreach ($request->only(['whatsapp_admin', 'site_name']) as $key => $value) {
@@ -119,7 +125,7 @@ class AdminController extends Controller
             'user_id' => auth()->id(),
             'aksi' => 'UPDATE_SETTINGS',
             'deskripsi' => 'Memperbarui konfigurasi sistem/WhatsApp pusat',
-            'ip_address' => $request->ip()
+            'ip_address' => $request->ip(),
         ]);
 
         return back()->with('success', 'Pengaturan sistem berhasil diperbarui.');
@@ -134,11 +140,12 @@ class AdminController extends Controller
         $query = ActivityLog::with('user')->latest();
 
         if ($request->filled('search')) {
-            $query->where('aksi', 'like', '%' . $request->search . '%')
-                ->orWhere('deskripsi', 'like', '%' . $request->search . '%');
+            $query->where('aksi', 'like', '%'.$request->search.'%')
+                ->orWhere('deskripsi', 'like', '%'.$request->search.'%');
         }
 
         $logs = $query->paginate(15);
+
         return view('admin.logs.index', compact('logs'));
     }
 }

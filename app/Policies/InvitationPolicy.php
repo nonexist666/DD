@@ -1,5 +1,7 @@
 <?php
+
 // app/Policies/InvitationPolicy.php
+
 namespace App\Policies;
 
 use App\Models\Invitation;
@@ -12,6 +14,7 @@ class InvitationPolicy
         if ($user->role === 'admin') {
             return true; // Admin punya akses penuh
         }
+
         return null;
     }
 

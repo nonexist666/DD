@@ -13,7 +13,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Dashboard & Users
     Route::get('/users', [AdminController::class, 'usersIndex'])->name('users.index');
     Route::post('/users/{user}/tambah-kuota', [AdminController::class, 'tambahKuotasi'])->name('users.topup');
-    
+
     // Templates
     Route::get('/templates', [AdminController::class, 'templatesIndex'])->name('templates.index');
     Route::post('/templates', [AdminController::class, 'storeTemplate'])->name('templates.store');
@@ -29,8 +29,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 // CUSTOMER ROUTES
 // CUSTOMER ROUTES
 // use App\Http\Controllers\Customer\InvitationController; // Ubah namespace ke InvitationController
-use App\Http\Controllers\Customer\InvitationController;
 use App\Http\Controllers\Customer\GuestInteractionController;
+use App\Http\Controllers\Customer\InvitationController;
 
 // Halaman Publik Undangan dengan Nama Tamu / Token
 Route::get('/invitation/{slug}', [InvitationController::class, 'showPublicInvitation'])->name('invitation.public');
@@ -39,12 +39,13 @@ Route::get('/invitation/{slug}/{token}', [InvitationController::class, 'accessBy
 // Kirim RSVP & Ucapan Publik
 Route::post('/invitation/{slug}/interaction', [GuestInteractionController::class, 'storeRsvpAndWish'])->name('invitation.interaction');
 
-
 // ===============================================================================
 // SEMENTARA
 
 // use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Customer\GuestController;
+use App\Http\Controllers\Customer\PaymentController;
 
 // Route Test FE (Gunakan Route::get)
 Route::get('/test-backend', function () {
@@ -60,7 +61,21 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::middleware(['auth'])->prefix('customer')->name('customer.')->group(function () {
     Route::post('/invitations', [InvitationController::class, 'store'])->name('invitations.store');
     Route::get('/request-quota', [InvitationController::class, 'requestQuota'])->name('request.quota');
+
+    // Payment Gateway / Pembelian Kuota Otomatis
+    Route::post('/payment/checkout', [PaymentController::class, 'checkout'])->name('payment.checkout');
+    Route::get('/payment/{transaction}/simulate', [PaymentController::class, 'simulateSuccess'])->name('payment.simulate');
+
+    // Manajemen Tamu & Import/Export
+    Route::post('/invitations/{invitation}/guests', [GuestController::class, 'store'])->name('guests.store');
+    Route::post('/invitations/{invitation}/guests/import', [GuestController::class, 'importCsv'])->name('guests.import');
+    Route::get('/invitations/{invitation}/guests/export-rsvp', [GuestController::class, 'exportRsvp'])->name('guests.export.rsvp');
+    Route::get('/invitations/{invitation}/guests/export-wishes', [GuestController::class, 'exportWishes'])->name('guests.export.wishes');
+    Route::delete('/invitations/{invitation}/guests/{guest}', [GuestController::class, 'destroy'])->name('guests.destroy');
 });
+
+// Webhook / Notification dari Midtrans (Public endpoint)
+Route::post('/payment/notification', [PaymentController::class, 'notification'])->name('payment.notification');
 
 // use App\Http\Controllers\admin\AdminController;
 

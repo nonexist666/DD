@@ -1,5 +1,7 @@
 <?php
+
 // app/Http/Controllers/Auth/AuthController.php
+
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
@@ -17,7 +19,7 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'phone' => ['nullable', 'string', 'max:15']
+            'phone' => ['nullable', 'string', 'max:15'],
         ]);
 
         // Sesuai BRD: Registrasi awal customer mendapat kuota = 0
@@ -27,7 +29,7 @@ class AuthController extends Controller
             'password' => Hash::make($request->password),
             'role' => 'customer',
             'kuota' => 0,
-            'phone' => $request->phone
+            'phone' => $request->phone,
         ]);
 
         Auth::login($user);

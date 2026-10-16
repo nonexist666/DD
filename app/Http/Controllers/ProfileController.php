@@ -1,5 +1,7 @@
 <?php
+
 // app/Http/Controllers/ProfileController.php
+
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
@@ -14,8 +16,8 @@ class ProfileController extends Controller
 
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $user->id],
-            'phone' => ['nullable', 'string', 'max:15']
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$user->id],
+            'phone' => ['nullable', 'string', 'max:15'],
         ]);
 
         $user->update($request->only('name', 'email', 'phone'));

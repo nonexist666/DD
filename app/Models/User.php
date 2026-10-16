@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,7 +21,23 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
     ];
 
-    public function invitations() { return $this->hasMany(Invitation::class); }
-    public function quotaHistories() { return $this->hasMany(QuotaHistory::class); }
-    public function activityLogs() { return $this->hasMany(ActivityLog::class); }
+    public function invitations()
+    {
+        return $this->hasMany(Invitation::class);
+    }
+
+    public function quotaHistories()
+    {
+        return $this->hasMany(QuotaHistory::class);
+    }
+
+    public function activityLogs()
+    {
+        return $this->hasMany(ActivityLog::class);
+    }
+
+    public function transactions()
+    {
+        return $this->hasMany(Transaction::class);
+    }
 }
