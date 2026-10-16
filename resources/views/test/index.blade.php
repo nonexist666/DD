@@ -159,13 +159,13 @@
                 <h4 style="margin: 0 0 5px 0; color: #1e292b;">💍 {{ $inv->nama_panggilan_pria }} &amp; {{ $inv->nama_panggilan_wanita }}</h4>
                 <p style="margin: 0 0 10px 0; font-size: 13px; color: #64748b;">Slug: <b>{{ $inv->slug }}</b> | <a href="{{ route('invitation.public', $inv->slug) }}" target="_blank">Lihat Undangan Publik</a></p>
 
-                <!-- Tombol Ekspor CSV -->
+                <!-- Tombol Ekspor Excel -->
                 <div style="display: flex; gap: 10px; margin-bottom: 15px;">
                     <a href="{{ route('customer.guests.export.rsvp', $inv->id) }}" style="flex: 1; text-decoration: none;">
-                        <button type="button" style="background: #10b981; font-size: 13px; width: 100%;">📥 Ekspor Rekap RSVP (.csv)</button>
+                        <button type="button" style="background: #10b981; font-size: 13px; width: 100%;">📥 Ekspor Rekap RSVP (.xls)</button>
                     </a>
                     <a href="{{ route('customer.guests.export.wishes', $inv->id) }}" style="flex: 1; text-decoration: none;">
-                        <button type="button" style="background: #6366f1; font-size: 13px; width: 100%;">📥 Ekspor Rekap Ucapan (.csv)</button>
+                        <button type="button" style="background: #6366f1; font-size: 13px; width: 100%;">📥 Ekspor Rekap Ucapan (.xls)</button>
                     </a>
                 </div>
 
@@ -174,14 +174,15 @@
                     <form action="{{ route('customer.guests.store', $inv->id) }}" method="POST" style="flex: 1; min-width: 250px;">
                         @csrf
                         <label style="font-size: 13px;">Tambah Tamu Satuan:</label>
-                        <input type="text" name="nama_tamu" placeholder="Nama Tamu & Gelar" required style="font-size: 13px; padding: 6px;">
+                        <input type="text" name="nama_tamu" placeholder="Nama Tamu & Gelar" required style="font-size: 13px; padding: 6px; margin-bottom: 4px;">
+                        <input type="text" name="no_whatsapp" placeholder="No WhatsApp (Contoh: 08123456789)" style="font-size: 13px; padding: 6px; margin-bottom: 4px;">
                         <button type="submit" style="background: #7c3aed; font-size: 13px; padding: 6px;">Tambah Tamu</button>
                     </form>
 
                     <form action="{{ route('customer.guests.import', $inv->id) }}" method="POST" enctype="multipart/form-data" style="flex: 1; min-width: 250px;">
                         @csrf
-                        <label style="font-size: 13px;">Import Daftar Tamu (CSV):</label>
-                        <input type="file" name="file_csv" accept=".csv, .txt" required style="font-size: 13px; padding: 4px;">
+                        <label style="font-size: 13px;">Import Daftar Tamu (CSV):<br><span style="font-size: 11px; color: #64748b;">Format kolom 1: Nama, Kolom 2: No HP</span></label>
+                        <input type="file" name="file_csv" accept=".csv, .txt" required style="font-size: 13px; padding: 4px; margin-bottom: 4px;">
                         <button type="submit" style="background: #0284c7; font-size: 13px; padding: 6px;">Import CSV</button>
                     </form>
                 </div>
@@ -192,17 +193,44 @@
                     <tr style="background: #e2e8f0;">
                         <th>No</th>
                         <th>Nama Tamu</th>
+                        <th>No WhatsApp</th>
                         <th>Link Undangan Personal</th>
-                        <th>Aksi</th>
+                        <th>Status Kirim</th>
+                        <th>Aksi / WA Blast</th>
                     </tr>
                     @forelse($inv->guests as $gIdx => $guest)
+                    @php
+                        $waText = urlencode("Kepada Yth. Bpk/Ibu/Saudara/i *{$guest->nama_tamu}*,\n\nTanpa mengurangi rasa hormat, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan kami.\n\nBerikut tautan undangan digital kami:\n" . route('invitation.guest', [$inv->slug, $guest->kode_unik]) . "\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.\n\nTerima kasih,\n*{$inv->nama_panggilan_pria} & {$inv->nama_panggilan_wanita}*");
+                        
+                        $cleanPhone = $guest->no_whatsapp ? preg_replace('/[^0-9]/', '', $guest->no_whatsapp) : '';
+                        if (str_starts_with($cleanPhone, '0')) {
+                            $cleanPhone = '62' . substr($cleanPhone, 1);
+                        }
+                        $waUrl = $cleanPhone ? "https://wa.me/{$cleanPhone}?text=" . $waText : "https://wa.me/?text=" . $waText;
+                    @endphp
                     <tr>
                         <td>{{ $gIdx + 1 }}</td>
                         <td><b>{{ $guest->nama_tamu }}</b></td>
+                        <td>{{ $guest->no_whatsapp ?? '-' }}</td>
                         <td>
                             <input type="text" value="{{ route('invitation.guest', [$inv->slug, $guest->kode_unik]) }}" readonly style="font-size: 11px; padding: 3px; width: 100%; background: #f1f5f9;">
                         </td>
                         <td style="text-align: center;">
+                            @if($guest->status_kirim === 'sudah')
+                                <span style="color: green; font-weight: bold; font-size: 11px;">Sudah</span>
+                            @else
+                                <span style="color: orange; font-weight: bold; font-size: 11px;">Belum</span>
+                            @endif
+                        </td>
+                        <td style="text-align: center; white-space: nowrap;">
+                            <a href="{{ $waUrl }}" target="_blank" onclick="document.getElementById('mark-sent-{{ $guest->id }}').submit();" style="text-decoration: none;">
+                                <button type="button" style="background: #25d366; padding: 3px 6px; font-size: 11px; width: auto; margin-right: 4px;">💬 Kirim WA</button>
+                            </a>
+                            <form id="mark-sent-{{ $guest->id }}" action="{{ route('customer.guests.mark.sent', [$inv->id, $guest->id]) }}" method="POST" style="display:none;">
+                                @csrf
+                                @method('PATCH')
+                            </form>
+
                             <form action="{{ route('customer.guests.destroy', [$inv->id, $guest->id]) }}" method="POST" onsubmit="return confirm('Hapus tamu ini?')" style="display:inline;">
                                 @csrf
                                 @method('DELETE')
@@ -212,7 +240,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="4" style="text-align: center; color: #94a3b8; padding: 10px;">Belum ada tamu ditambahkan.</td>
+                        <td colspan="6" style="text-align: center; color: #94a3b8; padding: 10px;">Belum ada tamu ditambahkan.</td>
                     </tr>
                     @endforelse
                 </table>

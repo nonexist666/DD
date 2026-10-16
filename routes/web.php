@@ -72,6 +72,7 @@ Route::middleware(['auth'])->prefix('customer')->name('customer.')->group(functi
     Route::get('/invitations/{invitation}/guests/export-rsvp', [GuestController::class, 'exportRsvp'])->name('guests.export.rsvp');
     Route::get('/invitations/{invitation}/guests/export-wishes', [GuestController::class, 'exportWishes'])->name('guests.export.wishes');
     Route::delete('/invitations/{invitation}/guests/{guest}', [GuestController::class, 'destroy'])->name('guests.destroy');
+    Route::patch('/invitations/{invitation}/guests/{guest}/mark-sent', [GuestController::class, 'markAsSent'])->name('guests.mark.sent');
 });
 
 // Webhook / Notification dari Midtrans (Public endpoint)
