@@ -72,7 +72,7 @@ class GuestInteractionController extends Controller
      */
     public function accessByGuestToken($slug, $token)
     {
-        $invitation = Invitation::with(['events', 'galleries', 'loveStories', 'digitalWallets', 'wishes'])
+        $invitation = Invitation::with(['template', 'events', 'galleries', 'loveStories', 'digitalWallets', 'wishes'])
             ->where('slug', $slug)
             ->firstOrFail();
 
@@ -86,7 +86,18 @@ class GuestInteractionController extends Controller
 
         $namaTamu = $guest ? $guest->nama_tamu : 'Tamu Undangan';
 
-        return view('frontend.templates.index', compact('invitation', 'namaTamu'));
+        $templateSlug = optional($invitation->template)->slug ?? 'merak-hijau';
+        $viewName = match($templateSlug) {
+            'elegant-gold-classic', 'elegant-gold' => 'frontend.templates.elegant-gold',
+            'minimalist-sage-green', 'sage-green' => 'frontend.templates.sage-green',
+            default => 'frontend.templates.merak-hijau',
+        };
+
+        if (!view()->exists($viewName)) {
+            $viewName = 'frontend.templates.index';
+        }
+
+        return view($viewName, compact('invitation', 'namaTamu'));
     }
 
     /**

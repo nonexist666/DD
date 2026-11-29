@@ -1,89 +1,103 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Log Aktivitas - Admin Panel</title>
-    <style>
-        body { font-family: Arial, sans-serif; max-width: 1000px; margin: 30px auto; padding: 20px; line-height: 1.6; background: #f3f4f6; color: #333; }
-        .header { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .nav-bar { background: white; padding: 12px 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; display: flex; gap: 15px; }
-        .nav-bar a { text-decoration: none; color: #4f46e5; font-weight: bold; font-size: 14px; }
-        .nav-bar a:hover { color: #3730a3; text-decoration: underline; }
-        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; }
-        h2, h3 { color: #1f2937; margin-top: 0; }
-        .btn { background: #4f46e5; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 13px; display: inline-block; }
-        .btn:hover { background: #4338ca; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { border: 1px solid #e5e7eb; padding: 10px; text-align: left; font-size: 14px; }
-        th { background: #f9fafb; }
-        .search-box { display: flex; gap: 10px; margin-bottom: 15px; }
-        .search-box input { flex: 1; padding: 8px; border: 1px solid #d1d5db; border-radius: 4px; }
-    </style>
-</head>
-<body>
+@extends('admin.layouts.app')
 
-    <div class="header">
-        <div>
-            <h2>📜 Log Aktivitas (Audit Trail)</h2>
-            <p style="margin: 0; color: #6b7280; font-size: 14px;">Admin Panel</p>
-        </div>
-        <div>
+@section('title', 'Log Aktivitas - Beranjak Admin')
+
+@push('styles')
+<style>
+    .panel { padding: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; }
+    .panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+    .panel-head h3 { font-size: 22px; color: var(--text-main); font-weight: 700; }
+    .panel-head span { font-size: 12px; color: var(--text-muted); }
+    .search { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+    .search-field { flex: 1; min-width: 240px; position: relative; display: flex; align-items: center; }
+    .search-field svg.ico { position: absolute; left: 14px; color: var(--text-muted); }
+    .search-field input { width: 100%; padding: 12px 14px 12px 42px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); font-size: 13.5px; }
+    .search-field input:focus { outline: none; border-color: var(--primary); }
+    .btn-tan {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        background: var(--primary); color: #ffffff; padding: 12px 20px; font-size: 13px; font-weight: 600;
+        border-radius: 10px; border: none; cursor: pointer; transition: background .2s ease, transform .2s ease;
+    }
+    .btn-tan:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    .btn-ghost {
+        display: inline-flex; align-items: center; justify-content: center;
+        background: var(--surface-subtle); color: var(--text-muted); padding: 12px 18px; font-size: 13px; font-weight: 600;
+        border-radius: 10px; border: 1px solid var(--border); cursor: pointer; transition: background .2s ease, color .2s ease;
+    }
+    .btn-ghost:hover { background: var(--border); color: var(--text-main); }
+    .cell-time { color: var(--text-muted); font-size: 12px; }
+    .cell-user { font-weight: 600; color: var(--text-main); }
+    .cell-action { font-weight: 600; color: var(--primary); }
+    .cell-ip { color: var(--text-muted); font-size: 12px; }
+    .pager { margin-top: 20px; display: flex; justify-content: center; }
+</style>
+@endpush
+
+@section('content')
+    <main class="main">
+        <header class="topbar glass reveal" style="--d:.05s">
+            <div class="greet">Masuk sebagai <b>{{ auth()->user()->name }}</b>, Administrator</div>
             <form action="{{ route('logout') }}" method="POST">
                 @csrf
-                <button type="submit" class="btn" style="background: #dc2626;">Logout</button>
+                <button type="submit" class="btn-out">Keluar</button>
             </form>
+        </header>
+
+        <div class="page-head reveal" style="--d:.15s">
+            <h2>Log Aktivitas</h2>
+            <p>Riwayat lengkap seluruh tindakan penting yang dilakukan pengguna dan admin dalam platform.</p>
+            <div class="rule"></div>
         </div>
-    </div>
 
-    <div class="nav-bar">
-        <a href="{{ route('admin.dashboard') }}">📊 Dashboard</a>
-        <a href="{{ route('admin.users.index') }}">👥 Manajemen User & Kuota</a>
-        <a href="{{ route('admin.templates.index') }}">🎨 Katalog Template</a>
-        <a href="{{ route('admin.settings.index') }}">⚙️ Pengaturan Sistem</a>
-        <a href="{{ route('admin.logs.index') }}">📜 Log Aktivitas</a>
-    </div>
+        <section class="glass panel reveal" style="--d:.25s">
+            <div class="panel-head">
+                <h3>Jejak Audit</h3>
+                <span>Urut dari yang terbaru</span>
+            </div>
 
-    <div class="card">
-        <h3>Riwayat Aktivitas Sistem</h3>
-        <form action="{{ route('admin.logs.index') }}" method="GET" class="search-box">
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari berdasarkan aksi atau deskripsi...">
-            <button type="submit" class="btn">Cari</button>
-            @if(request('search'))
-                <a href="{{ route('admin.logs.index') }}" class="btn" style="background: #6b7280; text-align: center; line-height: normal;">Reset</a>
-            @endif
-        </form>
+            <form action="{{ route('admin.logs.index') }}" method="GET" class="search">
+                <div class="search-field">
+                    <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari berdasarkan aksi atau deskripsi log" aria-label="Cari log">
+                </div>
+                <button type="submit" class="btn-tan">Cari</button>
+                @if(request('search'))
+                    <a href="{{ route('admin.logs.index') }}" class="btn-ghost">Reset</a>
+                @endif
+            </form>
 
-        <table>
-            <thead>
-                <tr>
-                    <th>Waktu</th>
-                    <th>User</th>
-                    <th>Aksi</th>
-                    <th>Deskripsi</th>
-                    <th>IP Address</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($logs as $log)
-                    <tr>
-                        <td>{{ $log->created_at }}</td>
-                        <td>{{ $log->user->name ?? 'System' }}</td>
-                        <td><b>{{ $log->aksi }}</b></td>
-                        <td>{{ $log->deskripsi }}</td>
-                        <td>{{ $log->ip_address }}</td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="5" style="text-align: center; color: #9ca3af;">Tidak ada log aktivitas ditemukan.</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-        <div style="margin-top: 15px;">
-            {{ $logs->withQueryString()->links() }}
-        </div>
-    </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Waktu</th>
+                            <th>Pengguna</th>
+                            <th>Aksi</th>
+                            <th>Deskripsi</th>
+                            <th>IP Address</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($logs as $log)
+                            <tr>
+                                <td class="cell-time">{{ $log->created_at }}</td>
+                                <td class="cell-user">{{ $log->user->name ?? 'Sistem' }}</td>
+                                <td><span class="cell-action">{{ $log->aksi }}</span></td>
+                                <td class="cell-desc">{{ $log->deskripsi }}</td>
+                                <td class="cell-ip">{{ $log->ip_address }}</td>
+                            </tr>
+                        @empty
+                            <tr class="empty-row">
+                                <td colspan="5">Tidak ada log aktivitas yang ditemukan.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
 
-</body>
-</html>
+            <div class="pager">
+                {{ $logs->withQueryString()->links() }}
+            </div>
+        </section>
+    </main>
+@endsection

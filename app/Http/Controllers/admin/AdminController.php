@@ -22,9 +22,50 @@ class AdminController extends Controller
         $totalInvitations = \App\Models\Invitation::count();
         $totalTemplates = Template::count();
         $totalTransactions = \App\Models\Transaction::where('status', 'success')->sum('amount');
+        $pendingTransactions = \App\Models\Transaction::with('user')->where('status', 'pending')->latest()->get();
         $recentLogs = ActivityLog::with('user')->latest()->take(5)->get();
 
-        return view('admin.dashboard', compact('totalUsers', 'totalInvitations', 'totalTemplates', 'totalTransactions', 'recentLogs'));
+        return view('admin.dashboard', compact('totalUsers', 'totalInvitations', 'totalTemplates', 'totalTransactions', 'pendingTransactions', 'recentLogs'));
+    }
+
+    public function approveTransaction(Request $request, \App\Models\Transaction $transaction)
+    {
+        if (auth()->user()->role !== 'admin') {
+            abort(403, 'Unauthorized action. Akses khusus Administrator.');
+        }
+
+        if ($transaction->status === 'success') {
+            return back()->with('error', 'Transaksi ini sudah disetujui sebelumnya.');
+        }
+
+        DB::transaction(function () use ($transaction, $request) {
+            $transaction->update([
+                'status' => 'success',
+                'paid_at' => now(),
+            ]);
+
+            // Tambah kuota user
+            $user = $transaction->user;
+            $user->increment('kuota', $transaction->jumlah_kuota);
+
+            // Catat riwayat kuota
+            QuotaHistory::create([
+                'user_id' => $user->id,
+                'jumlah' => $transaction->jumlah_kuota,
+                'tipe' => 'penambahan',
+                'keterangan' => 'Top-up kuota disetujui Admin (Order ID: '.$transaction->order_id.')',
+            ]);
+
+            // Catat log aktivitas
+            ActivityLog::create([
+                'user_id' => auth()->id(),
+                'aksi' => 'APPROVE_TOPUP',
+                'deskripsi' => "Menyetujui top-up kuota sebanyak {$transaction->jumlah_kuota} untuk user: {$user->email} (Order: {$transaction->order_id})",
+                'ip_address' => $request->ip(),
+            ]);
+        });
+
+        return back()->with('success', "Top-up kuota untuk {$transaction->user->name} berhasil disetujui (ACC).");
     }
 
     // ==========================================
@@ -40,6 +81,10 @@ class AdminController extends Controller
 
     public function tambahKuotasi(Request $request, User $user)
     {
+        if (auth()->user()->role !== 'admin') {
+            abort(403, 'Unauthorized action. Akses khusus Administrator.');
+        }
+
         // dd($user);
         $request->validate([
             'jumlah' => ['required', 'integer', 'min:1'],

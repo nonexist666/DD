@@ -10,5 +10,6 @@ class Wish extends Model
         'invitation_id',
         'nama',
         'pesan', // Sesuaikan dengan nama kolom di database (pesan / ucapan)
+        'is_visible',
     ];
 }

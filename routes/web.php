@@ -1,9 +1,13 @@
 <?php
 
+use App\Models\Template;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
+    $templates = Template::where('is_active', true)->get();
+
+    return view('welcome', compact('templates'));
 });
 
 // ADMIN ROUTES
@@ -48,20 +52,37 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Customer\GuestController;
 use App\Http\Controllers\Customer\PaymentController;
 
-// Route Test FE (Gunakan Route::get)
-Route::get('/test-backend', function () {
-    return view('test.index');
-})->name('test.backend');
-
 // Route Auth
-Route::post('/register', [AuthController::class, 'register'])->name('register');
-Route::post('/login', [AuthController::class, 'login'])->name('login');
+Route::match(['get', 'post'], '/register', function (Request $request) {
+    if ($request->isMethod('post')) {
+        return (new AuthController)->register($request);
+    }
+
+    return view('auth.register');
+})->name('register');
+
+Route::match(['get', 'post'], '/login', function (Request $request) {
+    if ($request->isMethod('post')) {
+        return (new AuthController)->login($request);
+    }
+
+    return view('auth.login');
+})->name('login');
+
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Route Customer (Dilindungi middleware auth)
 Route::middleware(['auth'])->prefix('customer')->name('customer.')->group(function () {
     Route::get('/dashboard', [InvitationController::class, 'dashboard'])->name('dashboard');
+    Route::get('/invitations/create', [InvitationController::class, 'create'])->name('invitations.create');
     Route::post('/invitations', [InvitationController::class, 'store'])->name('invitations.store');
+    Route::get('/invitations/{invitation}/edit', [InvitationController::class, 'edit'])->name('invitations.edit');
+    Route::get('/topup', [InvitationController::class, 'topup'])->name('topup');
+    Route::get('/guests', [InvitationController::class, 'guestsIndex'])->name('guests.index');
+    Route::get('/help', [InvitationController::class, 'help'])->name('help');
+    Route::put('/invitations/{invitation}', [InvitationController::class, 'update'])->name('invitations.update');
+    Route::delete('/invitations/{invitation}', [InvitationController::class, 'destroy'])->name('invitations.destroy');
+    Route::delete('/invitations/{invitation}/galleries/{gallery}', [InvitationController::class, 'destroyGallery'])->name('invitations.galleries.destroy');
     Route::get('/request-quota', [InvitationController::class, 'requestQuota'])->name('request.quota');
 
     // Payment Gateway / Pembelian Kuota Otomatis
@@ -83,6 +104,7 @@ Route::post('/payment/notification', [PaymentController::class, 'notification'])
 // use App\Http\Controllers\admin\AdminController;
 
 // // Route Admin (Dilindungi middleware auth & role admin jika ada, atau cukup auth untuk testing)
-// Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
-//     Route::post('/user/{id}/tambah-kuota', [AdminController::class, 'tambahKuotasi'])->name('kuota.tambah');
-// });
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::post('/user/{id}/tambah-kuota', [AdminController::class, 'tambahKuotasi'])->name('kuota.tambah');
+    Route::post('/transactions/{transaction}/approve', [AdminController::class, 'approveTransaction'])->name('transactions.approve');
+});

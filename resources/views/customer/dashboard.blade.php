@@ -1,174 +1,263 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Customer - Web Undangan</title>
-    <style>
-        body { font-family: Arial, sans-serif; max-width: 900px; margin: 30px auto; padding: 20px; line-height: 1.6; background: #f3f4f6; color: #333; }
-        .header { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; }
-        h1, h2, h3 { color: #1f2937; margin-top: 0; }
-        .badge { background: #e0e7ff; color: #3730a3; padding: 4px 10px; border-radius: 20px; font-size: 14px; font-weight: bold; }
-        .btn { background: #4f46e5; color: white; border: none; padding: 8px 14px; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 14px; display: inline-block; }
-        .btn:hover { background: #4338ca; }
-        .btn-success { background: #059669; }
-        .btn-success:hover { background: #047857; }
-        .btn-danger { background: #dc2626; }
-        .btn-danger:hover { background: #b91c1c; }
-        .alert { background: #d1fae5; color: #065f46; padding: 12px; border-radius: 4px; margin-bottom: 15px; }
-        .alert-error { background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 4px; margin-bottom: 15px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { border: 1px solid #e5e7eb; padding: 10px; text-align: left; font-size: 14px; }
-        th { background: #f9fafb; }
-        .form-group { margin-bottom: 12px; }
-        label { display: block; font-weight: bold; margin-bottom: 4px; font-size: 13px; }
-        input, select, textarea { width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 4px; box-sizing: border-box; }
-        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-        @media(max-width: 768px) { .grid { grid-template-columns: 1fr; } }
-    </style>
-</head>
-<body>
+@extends('customer.layouts.app')
 
-    <div class="header">
+@section('title', 'Dashboard - Beranjak')
+
+@section('content')
+    <div class="page-head page-head--row reveal" style="--d:.1s">
         <div>
-            <h2>Halo, {{ $user->name }} 👋</h2>
-            <p style="margin: 0; color: #6b7280; font-size: 14px;">Email: {{ $user->email }} | Role: <b>{{ ucfirst($user->role) }}</b></p>
+            <h2>Dashboard</h2>
+            <p>Ringkasan undangan, kuota, dan aktivitas terakhir Anda.</p>
+            <div class="rule"></div>
         </div>
-        <div>
-            <span class="badge">Sisa Kuota: {{ $user->kuota }} Undangan</span>
-            <form action="{{ route('logout') }}" method="POST" style="display:inline; margin-left: 10px;">
-                @csrf
-                <button type="submit" class="btn btn-danger" style="padding: 6px 12px;">Logout</button>
-            </form>
+        <div class="page-actions">
+            <a href="{{ route('customer.invitations.create') }}" class="btn btn-tan">
+                <i data-lucide="circle-plus" class="ico"></i> Buat Undangan
+            </a>
+            <a href="{{ route('customer.topup') }}" class="btn btn-ghost">
+                <i data-lucide="wallet" class="ico"></i> Top-Up Kuota
+            </a>
         </div>
     </div>
 
-    @if(session('success'))
-        <div class="alert">{{ session('success') }}</div>
-    @endif
+    @include('customer.partials.alerts')
 
-    @if($errors->any())
-        <div class="alert-error">
-            <b>Terjadi Kesalahan:</b>
-            <ul style="margin: 5px 0 0 20px; padding: 0;">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
+    <section class="stats reveal" style="--d:.15s">
+        <article class="stat">
+            <div class="stat-top">
+                <span class="stat-label">Undangan Saya</span>
+                <span class="stat-icon"><i data-lucide="mail" class="ico"></i></span>
+            </div>
+            <div class="stat-value">{{ number_format($summary['invitations']) }}</div>
+            <div class="stat-hint">{{ $invitations->where('status', 'active')->count() }} aktif &middot; {{ $invitations->where('status', 'expired')->count() }} kedaluwarsa</div>
+        </article>
 
-    <div class="grid">
-        <!-- KARTU 1: BUAT UNDANGAN BARU -->
-        <div class="card">
-            <h3>✨ Buat Undangan Baru</h3>
-            <form action="{{ route('customer.invitations.store') }}" method="POST">
-                @csrf
-                <div class="form-group">
-                    <label>Pilih Template:</label>
-                    <select name="template_id" required>
-                        @foreach($templates as $tmpl)
-                            <option value="{{ $tmpl->id }}">{{ $tmpl->nama_template }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>Slug URL Undangan (Unik, misal: budi-siti):</label>
-                    <input type="text" name="slug" required placeholder="budi-siti">
-                </div>
-                <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 10px;">
-                    <div class="form-group">
-                        <label>Nama Panggilan Pria:</label>
-                        <input type="text" name="nama_panggilan_pria" required placeholder="Budi">
+        <article class="stat">
+            <div class="stat-top">
+                <span class="stat-label">Sisa Kuota</span>
+                <span class="stat-icon"><i data-lucide="wallet" class="ico"></i></span>
+            </div>
+            <div class="stat-value">{{ number_format($summary['kuota']) }}</div>
+            <div class="stat-hint">1 undangan = 1 kuota</div>
+        </article>
+
+        <article class="stat">
+            <div class="stat-top">
+                <span class="stat-label">Total Tamu</span>
+                <span class="stat-icon"><i data-lucide="users" class="ico"></i></span>
+            </div>
+            <div class="stat-value">{{ number_format($summary['guests']) }}</div>
+            <div class="stat-hint">Tamu yang diundang</div>
+        </article>
+
+        <article class="stat">
+            <div class="stat-top">
+                <span class="stat-label">Konfirmasi RSVP</span>
+                <span class="stat-icon"><i data-lucide="clipboard-check" class="ico"></i></span>
+            </div>
+            <div class="stat-value">{{ number_format($summary['rsvps']) }}</div>
+            <div class="stat-hint">Tamu yang mengonfirmasi</div>
+        </article>
+    </section>
+
+    <div class="content-split reveal" style="--d:.2s">
+        <div class="stack">
+            <section class="panel">
+                <div class="panel-head">
+                    <div class="panel-head-group">
+                        <span class="head-icon"><i data-lucide="mail" class="ico"></i></span>
+                        <div>
+                            <h3>Undangan Saya</h3>
+                            <p>Kelola seluruh undangan digital Anda.</p>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label>Nama Panggilan Wanita:</label>
-                        <input type="text" name="nama_panggilan_wanita" required placeholder="Siti">
-                    </div>
+                    <a href="{{ route('customer.invitations.create') }}" class="btn btn-ghost btn-sm">
+                        <i data-lucide="circle-plus" class="ico"></i> Baru
+                    </a>
                 </div>
-                <div class="form-group">
-                    <label>Nama Lengkap Mempelai Pria:</label>
-                    <input type="text" name="nama_lengkap_pria" required placeholder="Budi Santoso, S.Kom">
-                </div>
-                <div class="form-group">
-                    <label>Nama Lengkap Mempelai Wanita:</label>
-                    <input type="text" name="nama_lengkap_wanita" required placeholder="Siti Aminah, S.Pd">
-                </div>
-                <button type="submit" class="btn">Buat Undangan (Potong 1 Kuota)</button>
-            </form>
-        </div>
 
-        <!-- KARTU 2: TOP-UP & REQUEST KUOTA -->
-        <div>
-            <div class="card">
-                <h3>💎 Top-Up Kuota Otomatis</h3>
-                <form action="{{ route('customer.payment.checkout') }}" method="POST">
-                    @csrf
-                    <div class="form-group">
-                        <label>Pilih Paket Kuota:</label>
-                        <select name="paket" required>
-                            <option value="5">Paket Hemat (5 Kuota) - Rp 50.000</option>
-                            <option value="15">Paket Pro (15 Kuota) - Rp 120.000</option>
-                            <option value="30">Paket Unlimited (30 Kuota) - Rp 200.000</option>
-                        </select>
+                @if($invitations->count())
+                    <div class="desktop-only table-wrap">
+                        <table class="data">
+                            <thead>
+                                <tr>
+                                    <th>Undangan</th>
+                                    <th>Paket</th>
+                                    <th>Tamu / RSVP</th>
+                                    <th>Masa Tayang</th>
+                                    <th>Status</th>
+                                    <th style="text-align:right;">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($invitations as $inv)
+                                    <tr>
+                                        <td>
+                                            <span class="cell-name">{{ $inv->nama_panggilan_pria }} &amp; {{ $inv->nama_panggilan_wanita }}</span>
+                                            <a href="{{ route('invitation.public', $inv->slug) }}" target="_blank" rel="noopener" class="slug-link">
+                                                /invitation/{{ $inv->slug }}
+                                            </a>
+                                        </td>
+                                        <td><span class="tag tag--primary">{{ $inv->paket }}</span></td>
+                                        <td>
+                                            <span class="cell-strong">{{ $inv->guests_count }}</span>
+                                            <span class="cell-muted">{{ $inv->rsvps_count }} RSVP &middot; {{ $inv->wishes_count }} ucapan</span>
+                                        </td>
+                                        <td>
+                                            <span class="cell-muted">{{ $inv->tayang_mulai ? \Illuminate\Support\Carbon::parse($inv->tayang_mulai)->format('d M Y') : '-' }}</span>
+                                            <span class="cell-muted">s/d {{ $inv->tayang_berakhir ? \Illuminate\Support\Carbon::parse($inv->tayang_berakhir)->format('d M Y') : '-' }}</span>
+                                        </td>
+                                        <td>
+                                            @if($inv->status === 'active')
+                                                <span class="tag tag--success">Aktif</span>
+                                            @elseif($inv->status === 'expired')
+                                                <span class="tag tag--danger">Kedaluwarsa</span>
+                                            @else
+                                                <span class="tag">Draft</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            <div class="row-actions" style="justify-content:flex-end;">
+                                                <a href="{{ route('invitation.public', $inv->slug) }}" target="_blank" rel="noopener" class="btn btn-ghost btn-icon" title="Lihat undangan" aria-label="Lihat undangan">
+                                                    <i data-lucide="eye" class="ico"></i>
+                                                </a>
+                                                <a href="{{ route('customer.invitations.edit', $inv->id) }}" class="btn btn-ghost btn-icon" title="Edit undangan" aria-label="Edit undangan">
+                                                    <i data-lucide="pencil" class="ico"></i>
+                                                </a>
+                                                <a href="{{ route('customer.guests.export.rsvp', $inv->id) }}" class="btn btn-ghost btn-icon" title="Export RSVP" aria-label="Export RSVP">
+                                                    <i data-lucide="download" class="ico"></i>
+                                                </a>
+                                                <a href="{{ route('customer.guests.export.wishes', $inv->id) }}" class="btn btn-ghost btn-icon" title="Export ucapan" aria-label="Export ucapan">
+                                                    <i data-lucide="heart" class="ico"></i>
+                                                </a>
+                                                <form action="{{ route('customer.invitations.destroy', $inv->id) }}" method="POST" onsubmit="return confirm('Hapus undangan ini? Tindakan tidak dapat dibatalkan.')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn btn-danger btn-icon" title="Hapus undangan" aria-label="Hapus undangan">
+                                                        <i data-lucide="trash-2" class="ico"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
                     </div>
-                    <button type="submit" class="btn btn-success">Checkout Pembayaran</button>
-                </form>
 
-                @if(session('active_transaction'))
-                    <div style="margin-top: 15px; background: #eff6ff; padding: 12px; border-radius: 4px; border: 1px solid #bfdbfe;">
-                        <b>Transaksi Aktif:</b> {{ session('active_transaction')->order_id }}<br>
-                        <b>Status:</b> {{ ucfirst(session('active_transaction')->status) }}<br>
-                        <a href="{{ route('customer.payment.simulate', session('active_transaction')->id) }}" class="btn btn-success" style="margin-top: 8px; font-size: 12px; padding: 6px 10px;">Simulasikan Pembayaran Sukses</a>
+                    <div class="inv-carousel mobile-only" id="inv-carousel">
+                        <div class="inv-car-head">
+                            <span class="muted-small">{{ $invitations->count() }} undangan</span>
+                            <div class="inv-car-nav">
+                                <button type="button" class="inv-car-btn" data-dir="-1" aria-label="Sebelumnya">
+                                    <i data-lucide="chevron-left" class="ico"></i>
+                                </button>
+                                <button type="button" class="inv-car-btn" data-dir="1" aria-label="Selanjutnya">
+                                    <i data-lucide="chevron-right" class="ico"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="inv-car-track">
+                            @foreach($invitations as $inv)
+                                @include('customer.partials.invitation-card', ['inv' => $inv])
+                            @endforeach
+                        </div>
+                    </div>
+                @else
+                    <div class="empty">
+                        <div class="empty-icon"><i data-lucide="mail" class="ico"></i></div>
+                        <h4>Belum ada undangan</h4>
+                        <p>Buat undangan digital pertama Anda. Setiap undangan memakai 1 kuota.</p>
+                        <a href="{{ route('customer.invitations.create') }}" class="btn btn-tan">
+                            <i data-lucide="circle-plus" class="ico"></i> Buat Undangan Baru
+                        </a>
                     </div>
                 @endif
-            </div>
+            </section>
+        </div>
 
-            <div class="card">
-                <h3>📞 Request Kuota via WhatsApp</h3>
-                <p style="font-size: 13px; color: #6b7280;">Butuh penambahan kuota manual atau kendala pembayaran? Hubungi Admin via WhatsApp.</p>
-                <a href="{{ route('customer.request.quota') }}" target="_blank" class="btn" style="background: #25d366;">Chat Admin WhatsApp</a>
-            </div>
+        <div class="stack">
+            <section class="panel">
+                <div class="panel-head">
+                    <div class="panel-head-group">
+                        <span class="head-icon"><i data-lucide="zap" class="ico"></i></span>
+                        <div>
+                            <h3>Aksi Cepat</h3>
+                            <p>Menu yang sering dipakai.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="info-list">
+                    <a href="{{ route('customer.invitations.create') }}" class="info-item">
+                        <span class="info-icon"><i data-lucide="circle-plus" class="ico"></i></span>
+                        <div>
+                            <b>Buat undangan baru</b>
+                            <span>Pilih template, paket, dan slug.</span>
+                        </div>
+                    </a>
+                    <a href="{{ route('customer.topup') }}" class="info-item">
+                        <span class="info-icon"><i data-lucide="wallet" class="ico"></i></span>
+                        <div>
+                            <b>Top-up kuota</b>
+                            <span>Paket 5, 15, atau 30 kuota.</span>
+                        </div>
+                    </a>
+                    <a href="{{ route('customer.guests.index') }}" class="info-item">
+                        <span class="info-icon"><i data-lucide="users" class="ico"></i></span>
+                        <div>
+                            <b>Manajemen tamu</b>
+                            <span>Tambah, impor, dan ekspor tamu.</span>
+                        </div>
+                    </a>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-head">
+                    <div class="panel-head-group">
+                        <span class="head-icon"><i data-lucide="receipt" class="ico"></i></span>
+                        <div>
+                            <h3>Transaksi Terakhir</h3>
+                            <p>Riwayat pembelian kuota.</p>
+                        </div>
+                    </div>
+                </div>
+
+                @if($transactions->count())
+                    <div class="info-list">
+                        @foreach($transactions as $trx)
+                            <div class="info-item">
+                                <span class="info-icon"><i data-lucide="credit-card" class="ico"></i></span>
+                                <div style="min-width:0;">
+                                    <b>{{ $trx->jumlah_kuota }} kuota &middot; Rp {{ number_format($trx->amount, 0, ',', '.') }}</b>
+                                    <span>{{ $trx->created_at?->format('d M Y H:i') }} &middot;
+                                        @if($trx->status === 'success')
+                                            <span class="tag tag--success">Sukses</span>
+                                        @elseif($trx->status === 'pending')
+                                            <span class="tag tag--warning">Menunggu</span>
+                                        @else
+                                            <span class="tag tag--danger">Gagal</span>
+                                        @endif
+                                    </span>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                    <a href="{{ route('customer.topup') }}" class="btn btn-ghost btn-block" style="margin-top:16px;">
+                        <i data-lucide="arrow-right" class="ico"></i> Lihat Semua Transaksi
+                    </a>
+                @else
+                    <p class="muted-small">Belum ada transaksi top-up.</p>
+                @endif
+            </section>
+
+            <section class="panel contact-card">
+                <div class="contact-icon"><i data-lucide="message-circle" class="ico"></i></div>
+                <h4>Butuh bantuan?</h4>
+                <p>Tim admin siap membantu proses undangan dan pembayaran Anda.</p>
+                <a href="{{ route('customer.help') }}" class="btn btn-ghost btn-block">
+                    <i data-lucide="circle-help" class="ico"></i> Buka Halaman Bantuan
+                </a>
+            </section>
         </div>
     </div>
-
-    <!-- KARTU 3: DAFTAR UNDANGAN SAYA -->
-    <div class="card">
-        <h3>📋 Daftar Undangan Saya</h3>
-        <table>
-            <thead>
-                <tr>
-                    <th>Slug / Link</th>
-                    <th>Mempelai</th>
-                    <th>Template</th>
-                    <th>Masa Tayang</th>
-                    <th>Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($invitations as $inv)
-                    <tr>
-                        <td>
-                            <a href="{{ route('invitation.public', $inv->slug) }}" target="_blank">/invitation/{{ $inv->slug }}</a>
-                        </td>
-                        <td>{{ $inv->nama_panggilan_pria }} & {{ $inv->nama_panggilan_wanita }}</td>
-                        <td>{{ $inv->template->nama_template ?? '-' }}</td>
-                        <td>{{ $inv->tayang_mulai }} s/d {{ $inv->tayang_berakhir }}</td>
-                        <td>
-                            <a href="{{ route('invitation.public', $inv->slug) }}" target="_blank" class="btn" style="font-size: 12px; padding: 4px 8px;">Lihat</a>
-                            <a href="{{ route('customer.guests.export.rsvp', $inv->id) }}" class="btn btn-success" style="font-size: 12px; padding: 4px 8px;" title="Export RSVP Excel">Export RSVP</a>
-                            <a href="{{ route('customer.guests.export.wishes', $inv->id) }}" class="btn" style="font-size: 12px; padding: 4px 8px; background: #6366f1;" title="Export Ucapan Excel">Export Ucapan</a>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="5" style="text-align: center; color: #9ca3af;">Belum ada undangan yang dibuat. Silakan buat melalui form di atas.</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-</body>
-</html>
+@endsection

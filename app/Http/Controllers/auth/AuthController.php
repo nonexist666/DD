@@ -34,7 +34,7 @@ class AuthController extends Controller
 
         Auth::login($user);
 
-        return redirect()->route('test.backend')
+        return redirect()->route('customer.dashboard')
             ->with('success', 'Berhasil masuk ke sistem.');
     }
 
@@ -50,10 +50,10 @@ class AuthController extends Controller
 
             $user = Auth::user();
             if ($user->role === 'admin') {
-                return redirect()->intended(route('test.backend'));
+                return redirect()->intended(route('admin.dashboard'));
             }
 
-            return redirect()->intended(route('test.backend'));
+            return redirect()->intended(route('customer.dashboard'));
         }
 
         throw ValidationException::withMessages([

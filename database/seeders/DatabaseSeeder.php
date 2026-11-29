@@ -24,65 +24,89 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // 1. Buat Akun Admin Default
-        $admin = User::create([
-            'name' => 'Super Administrator',
-            'email' => 'admin@undangan.digital',
-            'password' => Hash::make('password123'),
-            'role' => 'admin',
-            'kuota' => 999,
-            'phone' => '6281234567890',
-        ]);
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@undangan.digital'],
+            [
+                'name' => 'Super Administrator',
+                'password' => Hash::make('password123'),
+                'role' => 'admin',
+                'kuota' => 999,
+                'phone' => '6281234567890',
+            ]
+        );
 
         // 2. Buat Akun Customer Dummy untuk Testing Frontend
-        $customer = User::create([
-            'name' => 'Budi Pengantin',
-            'email' => 'customer@undangan.digital',
-            'password' => Hash::make('password123'),
-            'role' => 'customer',
-            'kuota' => 5,
-            'phone' => '6289876543210',
-        ]);
+        $customer = User::firstOrCreate(
+            ['email' => 'customer@undangan.digital'],
+            [
+                'name' => 'Budi Pengantin',
+                'password' => Hash::make('password123'),
+                'role' => 'customer',
+                'kuota' => 5,
+                'phone' => '6289876543210',
+            ]
+        );
 
         // 3. Pengaturan Sistem (WhatsApp Pusat untuk Request Kuota)
-        Setting::insert([
-            ['key' => 'whatsapp_admin', 'value' => '6281234567890', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'site_name', 'value' => 'Vano Digital Invitation', 'created_at' => now(), 'updated_at' => now()],
-        ]);
+        Setting::updateOrCreate(
+            ['key' => 'whatsapp_admin'],
+            ['value' => '6281234567890']
+        );
+        Setting::updateOrCreate(
+            ['key' => 'site_name'],
+            ['value' => 'Vano Digital Invitation']
+        );
 
         // 4. Template Awal
-        $template = Template::create([
-            'nama_template' => 'Elegant Gold Classic',
-            'slug' => 'elegant-gold-classic',
-            'preview_image' => 'templates/elegant-gold.jpg',
-            'deskripsi' => 'Tema klasik dengan sentuhan warna emas yang mewah.',
-            'is_active' => true,
-        ]);
+        $template = Template::firstOrCreate(
+            ['slug' => 'elegant-gold-classic'],
+            [
+                'nama_template' => 'Elegant Gold Classic',
+                'preview_image' => 'templates/elegant-gold.jpg',
+                'deskripsi' => 'Tema klasik dengan sentuhan warna emas yang mewah.',
+                'is_active' => true,
+            ]
+        );
 
-        Template::create([
-            'nama_template' => 'Minimalist Sage Green',
-            'slug' => 'minimalist-sage-green',
-            'preview_image' => 'templates/sage-green.jpg',
-            'deskripsi' => 'Tema minimalis modern dengan nuansa hijau sage yang estetik.',
-            'is_active' => true,
-        ]);
+        Template::firstOrCreate(
+            ['slug' => 'minimalist-sage-green'],
+            [
+                'nama_template' => 'Minimalist Sage Green',
+                'preview_image' => 'templates/sage-green.jpg',
+                'deskripsi' => 'Tema minimalis modern dengan nuansa hijau sage yang estetik.',
+                'is_active' => true,
+            ]
+        );
+
+        Template::firstOrCreate(
+            ['slug' => 'merak-hijau'],
+            [
+                'nama_template' => 'Merak Hijau Klasik',
+                'preview_image' => 'templates/merak-hijau.jpg',
+                'deskripsi' => 'Tema klasik mewah bernuansa hijau sage, lampu gantung kristal, dan hiasan burung merak.',
+                'is_active' => true,
+            ]
+        );
 
         // 5. Undangan Dummy Lengkap (untuk testing frontend di /invitation/budi-siti)
-        $invitation = Invitation::create([
-            'user_id' => $customer->id,
-            'template_id' => $template->id,
-            'slug' => 'budi-siti',
-            'nama_panggilan_pria' => 'Budi',
-            'nama_lengkap_pria' => 'Budi Santoso, S.Kom',
-            'nama_ortu_pria' => 'Bpk. Santoso & Ibu Siska',
-            'nama_panggilan_wanita' => 'Siti',
-            'nama_lengkap_wanita' => 'Siti Aminah, S.Pd',
-            'nama_ortu_wanita' => 'Bpk. Amin & Ibu Aminah',
-            'foto_utama' => 'invitations/cover.jpg',
-            'tayang_mulai' => now(),
-            'tayang_berakhir' => now()->addMonths(4),
-            'guest_token' => Str::random(32),
-            'status' => 'active',
-        ]);
+        $invitation = Invitation::firstOrCreate(
+            ['slug' => 'budi-siti'],
+            [
+                'user_id' => $customer->id,
+                'template_id' => $template->id,
+                'nama_panggilan_pria' => 'Budi',
+                'nama_lengkap_pria' => 'Budi Santoso, S.Kom',
+                'nama_ortu_pria' => 'Bpk. Santoso & Ibu Siska',
+                'nama_panggilan_wanita' => 'Siti',
+                'nama_lengkap_wanita' => 'Siti Aminah, S.Pd',
+                'nama_ortu_wanita' => 'Bpk. Amin & Ibu Aminah',
+                'foto_utama' => 'invitations/cover.jpg',
+                'tayang_mulai' => now(),
+                'tayang_berakhir' => now()->addMonths(4),
+                'guest_token' => Str::random(32),
+                'status' => 'active',
+            ]
+        );
 
         // 6. Event Undangan (Akad & Resepsi)
         InvitationEvent::insert([
