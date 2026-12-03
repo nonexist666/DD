@@ -41,6 +41,37 @@ class InvitationController extends Controller
     }
 
     /**
+     * Katalog Template Undangan (khusus area customer)
+     */
+    public function templatesCatalog()
+    {
+        $user = auth()->user();
+
+        $templates = Template::where('is_active', true)
+            ->withCount('invitations')
+            ->orderBy('nama_template')
+            ->get();
+
+        // Kategori tampilan diturunkan dari slug agar katalog tetap rapi
+        // meski tabel templates belum punya kolom kategori.
+        $categoryMap = [
+            'elegant-gold' => 'Klasik',
+            'minimalist-sage' => 'Minimalis',
+            'merak' => 'Etnik',
+        ];
+
+        $templates->each(function (Template $template) use ($categoryMap) {
+            $template->kategori = collect($categoryMap)
+                ->first(fn ($label, $needle) => str_contains($template->slug, $needle)) ?? 'Signature';
+        });
+
+        $categories = $templates->pluck('kategori')->unique()->values();
+        $totalUndangan = $templates->sum('invitations_count');
+
+        return view('customer.templates', compact('user', 'templates', 'categories', 'totalUndangan'));
+    }
+
+    /**
      * Halaman Buat Undangan Baru
      */
     public function create()

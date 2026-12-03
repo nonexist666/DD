@@ -44,11 +44,16 @@
 
                 <div class="form-grid">
                     <div class="field field--full">
-                        <label for="template_id">Template Undangan</label>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                            <label for="template_id" style="margin:0;">Template Undangan</label>
+                            <a href="{{ route('customer.templates.index') }}" class="slug-link" style="font-family:inherit;font-size:11px;">
+                                <i data-lucide="layout-template" class="ico" style="width:13px;height:13px;"></i> Lihat katalog
+                            </a>
+                        </div>
                         <select name="template_id" id="template_id" required>
                             <option value="">Pilih template</option>
                             @foreach($templates as $tmpl)
-                                <option value="{{ $tmpl->id }}" {{ old('template_id') == $tmpl->id ? 'selected' : '' }}>
+                                <option value="{{ $tmpl->id }}" {{ old('template_id', request('template_id')) == $tmpl->id ? 'selected' : '' }}>
                                     {{ $tmpl->nama_template }}
                                 </option>
                             @endforeach

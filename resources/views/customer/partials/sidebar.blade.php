@@ -51,10 +51,9 @@
             <span>Bantuan</span>
         </a>
 
-        <a href="{{ url('/') }}#templates" class="nav-item" target="_blank" rel="noopener">
+        <a href="{{ route('customer.templates.index') }}" class="nav-item {{ request()->routeIs('customer.templates.index') ? 'active' : '' }}">
             <i data-lucide="layout-template" class="ico"></i>
             <span>Katalog Template</span>
-            <i data-lucide="external-link" class="ico" style="width:13px;height:13px;margin-left:auto;opacity:.6"></i>
         </a>
     </nav>
 

@@ -74,6 +74,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 // Route Customer (Dilindungi middleware auth)
 Route::middleware(['auth'])->prefix('customer')->name('customer.')->group(function () {
     Route::get('/dashboard', [InvitationController::class, 'dashboard'])->name('dashboard');
+    Route::get('/templates', [InvitationController::class, 'templatesCatalog'])->name('templates.index');
     Route::get('/invitations/create', [InvitationController::class, 'create'])->name('invitations.create');
     Route::post('/invitations', [InvitationController::class, 'store'])->name('invitations.store');
     Route::get('/invitations/{invitation}/edit', [InvitationController::class, 'edit'])->name('invitations.edit');

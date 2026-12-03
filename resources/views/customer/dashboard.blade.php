@@ -187,6 +187,13 @@
                     </div>
                 </div>
                 <div class="info-list">
+                    <a href="{{ route('customer.templates.index') }}" class="info-item">
+                        <span class="info-icon"><i data-lucide="layout-template" class="ico"></i></span>
+                        <div>
+                            <b>Katalog template</b>
+                            <span>Jelajahi semua tema undangan.</span>
+                        </div>
+                    </a>
                     <a href="{{ route('customer.invitations.create') }}" class="info-item">
                         <span class="info-icon"><i data-lucide="circle-plus" class="ico"></i></span>
                         <div>
