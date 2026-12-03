@@ -4,7 +4,7 @@
 
 @section('content')
     <header class="topbar glass reveal" style="--d:.05s">
-        <div class="greet">Edit Undangan &middot; Slug: <b>{{ $invitation->slug }}</b> | Paket: <span class="tag" style="text-transform: uppercase;">{{ $invitation->paket }}</span></div>
+        <div class="greet">Edit Undangan &middot; Slug: <b>{{ $invitation->slug }}</b> | Paket: <span class="tag" style="text-transform: uppercase;">{{ $invitation->packageLabel() }}</span></div>
         <a href="{{ route('customer.dashboard') }}" class="btn btn-ghost btn-sm">Kembali ke Dashboard</a>
     </header>
 
@@ -30,6 +30,37 @@
             </ul>
         </div>
     @endif
+
+    @if(session('warning'))
+        <div class="glass" style="padding: 16px 20px; margin-bottom: 24px; color: var(--warning, #b45309); border-color: rgba(180, 83, 9, 0.3);">
+            <b>Catatan Paket:</b>
+            <span>{{ session('warning') }}</span>
+        </div>
+    @endif
+
+    <section class="glass panel reveal" style="margin-bottom: 28px; --d:.2s">
+        <h3>Paket {{ $package['label'] ?? $invitation->packageLabel() }}</h3>
+        <p class="sub">{{ $package['description'] ?? '' }}</p>
+        <div class="panel-rule"></div>
+
+        <div class="info-list">
+            @foreach(($package['limit_summary'] ?? []) as $limit)
+                <div class="info-item">
+                    <span class="info-icon"><i data-lucide="gauge" class="ico"></i></span>
+                    <div>
+                        <b>{{ $limit['label'] }}</b>
+                        <span>
+                            @if($limit['unlimited'])
+                                Tanpa batas
+                            @else
+                                {{ $usage[$limit['key']] ?? 0 }} / {{ $limit['limit'] }}
+                            @endif
+                        </span>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </section>
 
     <form action="{{ route('customer.invitations.update', $invitation->id) }}" method="POST" enctype="multipart/form-data" class="reveal" style="--d:.25s">
         @csrf
@@ -87,6 +118,7 @@
         </section>
 
         <!-- ACARA (EVENTS) -->
+        @if($invitation->hasPackageFeature('events'))
         <section class="glass panel" style="margin-bottom: 28px;">
             <h3>Jadwal Acara (Akad &amp; Resepsi)</h3>
             <p class="sub">Tentukan jadwal, lokasi, dan peta acara pernikahan.</p>
@@ -146,8 +178,14 @@
                 @endforelse
             </div>
         </section>
+        @else
+            <section class="glass panel" style="margin-bottom: 28px;">
+                <h3>Jadwal Acara (Akad &amp; Resepsi)</h3>
+                <p class="sub">Fitur ini tidak termasuk dalam paket {{ $invitation->packageLabel() }}.</p>
+            </section>
+        @endif
 
-        @if(in_array($invitation->paket, ['pro', 'unlimited']))
+        @if($invitation->hasPackageFeature('love_story'))
             <!-- KISAH CINTA (LOVE STORIES) -->
             <section class="glass panel" style="margin-bottom: 28px;">
                 <h3>Kisah Cinta (Love Story)</h3>
@@ -192,7 +230,14 @@
                     @endforelse
                 </div>
             </section>
+        @else
+            <section class="glass panel" style="margin-bottom: 28px;">
+                <h3>Kisah Cinta (Love Story)</h3>
+                <p class="sub">Fitur ini tersedia pada paket Pro dan Unlimited.</p>
+            </section>
+        @endif
 
+        @if($invitation->hasPackageFeature('gallery'))
             <!-- GALERI FOTO -->
             <section class="glass panel" style="margin-bottom: 28px;">
                 <h3>Galeri Foto</h3>
@@ -218,7 +263,14 @@
                     </div>
                 @endif
             </section>
+        @else
+            <section class="glass panel" style="margin-bottom: 28px;">
+                <h3>Galeri Foto</h3>
+                <p class="sub">Fitur ini tersedia pada paket Pro dan Unlimited.</p>
+            </section>
+        @endif
 
+        @if($invitation->hasPackageFeature('digital_wallet'))
             <!-- DOMPET DIGITAL (DIGITAL WALLETS) -->
             <section class="glass panel" style="margin-bottom: 28px;">
                 <h3>Dompet Digital / Rekening (Kado Digital)</h3>
@@ -263,6 +315,11 @@
                     @endforelse
                 </div>
             </section>
+        @else
+            <section class="glass panel" style="margin-bottom: 28px;">
+                <h3>Dompet Digital / Rekening (Kado Digital)</h3>
+                <p class="sub">Fitur ini tersedia pada paket Pro dan Unlimited.</p>
+            </section>
         @endif
 
         <div style="margin-bottom: 32px;">
@@ -271,7 +328,7 @@
     </form>
 
     <!-- Form terpisah untuk hapus foto galeri -->
-    @if(in_array($invitation->paket, ['pro', 'unlimited']))
+    @if($invitation->hasPackageFeature('gallery'))
         @foreach($invitation->galleries as $gal)
             <form id="delete-gallery-{{ $gal->id }}" action="{{ route('customer.invitations.galleries.destroy', [$invitation->id, $gal->id]) }}" method="POST" style="display: none;">
                 @csrf

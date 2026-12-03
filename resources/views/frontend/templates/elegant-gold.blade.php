@@ -324,11 +324,21 @@
 
     <div class="floating-nav">
         <a href="#mempelai">Mempelai</a>
-        <a href="#acara">Acara</a>
-        <a href="#cerita">Kisah</a>
-        <a href="#galeri">Galeri</a>
-        <a href="#kado">Kado</a>
-        <a href="#rsvp">RSVP</a>
+        @if($invitation->hasPackageFeature('events') && $invitation->events->count())
+            <a href="#acara">Acara</a>
+        @endif
+        @if($invitation->hasPackageFeature('love_story') && $invitation->loveStories->count())
+            <a href="#cerita">Kisah</a>
+        @endif
+        @if($invitation->hasPackageFeature('gallery') && $invitation->galleries->count())
+            <a href="#galeri">Galeri</a>
+        @endif
+        @if($invitation->hasPackageFeature('digital_wallet') && $invitation->digitalWallets->count())
+            <a href="#kado">Kado</a>
+        @endif
+        @if($invitation->hasPackageFeature('rsvp'))
+            <a href="#rsvp">RSVP</a>
+        @endif
     </div>
 
     <div class="invitation-wrapper">
@@ -363,7 +373,7 @@
             </div>
         </div>
 
-        @if($invitation->events->count() > 0)
+        @if($invitation->hasPackageFeature('events') && $invitation->events->count() > 0)
             <div class="card" id="acara">
                 <h2 class="section-title">Jadwal Acara</h2>
                 @foreach($invitation->events as $ev)
@@ -380,7 +390,7 @@
             </div>
         @endif
 
-        @if($invitation->loveStories->count() > 0)
+        @if($invitation->hasPackageFeature('love_story') && $invitation->loveStories->count() > 0)
             <div class="card" id="cerita">
                 <h2 class="section-title">Kisah Cinta</h2>
                 @foreach($invitation->loveStories as $story)
@@ -395,7 +405,7 @@
             </div>
         @endif
 
-        @if($invitation->galleries->count() > 0)
+        @if($invitation->hasPackageFeature('gallery') && $invitation->galleries->count() > 0)
             <div class="card" id="galeri">
                 <h2 class="section-title">Galeri Foto</h2>
                 <div class="gallery-grid">
@@ -406,7 +416,7 @@
             </div>
         @endif
 
-        @if($invitation->digitalWallets->count() > 0)
+        @if($invitation->hasPackageFeature('digital_wallet') && $invitation->digitalWallets->count() > 0)
             <div class="card" id="kado">
                 <h2 class="section-title">Kado Digital</h2>
                 <p style="font-size: 13px; color: var(--muted); margin-bottom: 20px;">Doa restu Anda merupakan karunia yang sangat berarti bagi kami.</p>
@@ -435,6 +445,7 @@
             </div>
         @endif
 
+        @if($invitation->hasPackageFeature('rsvp'))
         <div class="card" id="rsvp">
             <h2 class="section-title">RSVP &amp; Ucapan</h2>
             <form action="{{ route('invitation.interaction', $invitation->slug) }}" method="POST">
@@ -463,7 +474,9 @@
             </form>
             <button class="btn-share" onclick="shareInvitation()">Bagikan Undangan</button>
         </div>
+        @endif
 
+        @if($invitation->hasPackageFeature('wishes'))
         <div class="card">
             <h2 class="section-title">Ucapan &amp; Doa Tamu</h2>
             @php $wishes = \App\Models\Wish::where('invitation_id', $invitation->id)->latest()->get(); @endphp
@@ -479,6 +492,7 @@
                 <p style="color: var(--muted); font-size: 14px;">Belum ada ucapan yang dikirim.</p>
             @endforelse
         </div>
+        @endif
     </div>
 
     <script>

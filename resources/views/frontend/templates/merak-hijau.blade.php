@@ -9,6 +9,14 @@
     $wishes = \App\Models\Wish::where('invitation_id', $invitation->id)->latest()->get();
     $tz = fn($v, $fmt) => \Carbon\Carbon::parse($v)->locale('id')->translatedFormat($fmt);
 
+    // Fitur mengikuti paket yang dibeli customer.
+    $hasEvents = $invitation->hasPackageFeature('events');
+    $hasLoveStory = $invitation->hasPackageFeature('love_story');
+    $hasGallery = $invitation->hasPackageFeature('gallery');
+    $hasDigitalWallet = $invitation->hasPackageFeature('digital_wallet');
+    $hasRsvp = $invitation->hasPackageFeature('rsvp');
+    $hasWishes = $invitation->hasPackageFeature('wishes');
+
     $paths = [
         'home'     => '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',
         'heart'    => '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
@@ -49,11 +57,11 @@
     $flo = '<span class="flo" data-r="flo"><svg class="flourish" viewBox="0 0 240 40" aria-hidden="true"><path pathLength="1" d="M6 20H92"/><path pathLength="1" d="M148 20H234"/><path d="M92 20q-7-9-16-5q7 9 16 5z" fill="#4d8a62" stroke="none"/><path d="M148 20q7-9 16-5q-7 9-16 5z" fill="#4d8a62" stroke="none"/><path d="M104 20q-5-7-12-4M136 20q5-7 12-4" pathLength="1"/><g class="rz"><use href="#o-rose" x="110" y="4" width="32" height="32"/></g><circle class="dm" cx="120" cy="38" r="1.6"/></svg></span>';
 
     $nav = [['home', 'Awal', 'home'], ['mempelai', 'Mempelai', 'heart']];
-    if ($events->count()) $nav[] = ['acara', 'Acara', 'calendar'];
-    if ($invitation->loveStories->count()) $nav[] = ['cerita', 'Kisah', 'book'];
-    if ($invitation->galleries->count()) $nav[] = ['galeri', 'Galeri', 'images'];
-    if ($invitation->digitalWallets->count()) $nav[] = ['kado', 'Kado', 'gift'];
-    $nav[] = ['rsvp', 'RSVP', 'mail'];
+    if ($hasEvents && $events->count()) $nav[] = ['acara', 'Acara', 'calendar'];
+    if ($hasLoveStory && $invitation->loveStories->count()) $nav[] = ['cerita', 'Kisah', 'book'];
+    if ($hasGallery && $invitation->galleries->count()) $nav[] = ['galeri', 'Galeri', 'images'];
+    if ($hasDigitalWallet && $invitation->digitalWallets->count()) $nav[] = ['kado', 'Kado', 'gift'];
+    if ($hasRsvp) $nav[] = ['rsvp', 'RSVP', 'mail'];
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -571,7 +579,7 @@
         </section>
 
         <!-- ACARA -->
-        @if($events->count() > 0)
+        @if($hasEvents && $events->count() > 0)
             <section class="sec sec--paper" id="acara">
                 <div class="decor" aria-hidden="true">
                     {!! $deco('garland', 100, '', '', '.04') !!}
@@ -601,7 +609,7 @@
         @endif
 
         <!-- KISAH CINTA -->
-        @if($invitation->loveStories->count() > 0)
+        @if($hasLoveStory && $invitation->loveStories->count() > 0)
             <section class="sec sec--dark vined" id="cerita">
                 <div class="edge edge--top"></div>
                 <div class="decor" aria-hidden="true">
@@ -627,7 +635,7 @@
         @endif
 
         <!-- GALERI -->
-        @if($invitation->galleries->count() > 0)
+        @if($hasGallery && $invitation->galleries->count() > 0)
             <section class="sec sec--paper" id="galeri">
                 <div class="decor" aria-hidden="true">
                     {!! $deco('corner', 26, 't0 l0', '', '.04') !!}
@@ -656,7 +664,7 @@
         @endif
 
         <!-- KADO DIGITAL -->
-        @if($invitation->digitalWallets->count() > 0)
+        @if($hasDigitalWallet && $invitation->digitalWallets->count() > 0)
             <section class="sec sec--dark" id="kado">
                 <div class="edge edge--top"></div>
                 <div class="decor" aria-hidden="true">
@@ -683,6 +691,7 @@
             </section>
         @endif
 
+        @if($hasRsvp)
         <!-- RSVP -->
         <section class="sec sec--paper vined" id="rsvp">
             <div class="decor" aria-hidden="true">
@@ -738,7 +747,9 @@
                 </form>
             </div>
         </section>
+        @endif
 
+        @if($hasWishes)
         <!-- DAFTAR UCAPAN -->
         <section class="sec sec--dark vined" id="ucapan">
             <div class="edge edge--top"></div>
@@ -762,11 +773,12 @@
                         @endforeach
                     </div>
                 @else
-                    <p class="empty" data-r="fade">Belum ada ucapan. Kirim ucapan Anda lewat formulir konfirmasi di atas.</p>
+                    <p class="empty" data-r="fade">Belum ada ucapan.{{ $hasRsvp ? ' Kirim ucapan Anda lewat formulir konfirmasi di atas.' : '' }}</p>
                 @endif
             </div>
             <div class="edge edge--bot"></div>
         </section>
+        @endif
 
         <!-- PENUTUP -->
         <section class="sec sec--paper sec--end">

@@ -66,20 +66,16 @@
                     <div class="field field--full">
                         <label>Paket Fitur</label>
                         <div class="plan-grid">
-                            @php
-                                $pakets = [
-                                    ['value' => 'hemat', 'name' => 'Hemat', 'desc' => 'Dasar dan 1 acara'],
-                                    ['value' => 'pro', 'name' => 'Pro', 'desc' => 'Multi acara, cerita cinta, galeri, dompet digital'],
-                                    ['value' => 'unlimited', 'name' => 'Unlimited', 'desc' => 'Semua fitur lengkap'],
-                                ];
-                            @endphp
-                            @foreach($pakets as $paket)
+                            @foreach($packageOptions as $paket)
                                 <div class="plan">
                                     <input type="radio" name="paket" id="paket-{{ $paket['value'] }}" value="{{ $paket['value'] }}"
-                                        {{ old('paket', 'pro') === $paket['value'] ? 'checked' : '' }} required>
+                                        {{ old('paket', $defaultPackage) === $paket['value'] ? 'checked' : '' }} required>
                                     <label for="paket-{{ $paket['value'] }}">
-                                        <span class="plan-name">Paket {{ $paket['name'] }}</span>
-                                        <span class="plan-desc">{{ $paket['desc'] }}</span>
+                                        <span class="plan-name">Paket {{ $paket['label'] }}</span>
+                                        <span class="plan-desc">{{ $paket['description'] }}</span>
+                                        <span class="plan-desc" style="margin-top:4px;font-size:11px;opacity:.85;">
+                                            {{ implode(' • ', $paket['feature_labels']) }}
+                                        </span>
                                     </label>
                                 </div>
                             @endforeach
@@ -182,18 +178,18 @@
                     </div>
                 </div>
                 <div class="info-list">
-                    <div class="info-item">
-                        <span class="info-icon"><i data-lucide="check" class="ico"></i></span>
-                        <div><b>Hemat</b><span>Undangan dasar dengan 1 acara.</span></div>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-icon"><i data-lucide="check" class="ico"></i></span>
-                        <div><b>Pro</b><span>Multi acara, cerita cinta, galeri, dompet digital.</span></div>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-icon"><i data-lucide="check" class="ico"></i></span>
-                        <div><b>Unlimited</b><span>Semua fitur lengkap tanpa batas fitur utama.</span></div>
-                    </div>
+                    @foreach($packageOptions as $paket)
+                        <div class="info-item">
+                            <span class="info-icon"><i data-lucide="check" class="ico"></i></span>
+                            <div>
+                                <b>{{ $paket['label'] }}</b>
+                                <span>{{ $paket['description'] }}</span>
+                                <span style="display:block;margin-top:4px;font-size:11px;color:var(--text-muted);">
+                                    {{ implode(' • ', $paket['feature_labels']) }}
+                                </span>
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
             </section>
         </div>

@@ -8,10 +8,12 @@ use App\Models\Invitation;
 use App\Models\InvitationGallery;
 use App\Models\Setting;
 use App\Models\Template;
+use App\Services\PackageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class InvitationController extends Controller
 {
@@ -77,8 +79,11 @@ class InvitationController extends Controller
     public function create()
     {
         $templates = Template::where('is_active', true)->orderBy('nama_template')->get();
+        $packages = app(PackageService::class);
+        $packageOptions = $packages->options();
+        $defaultPackage = $packages->default();
 
-        return view('customer.invitation-create', compact('templates'));
+        return view('customer.invitation-create', compact('templates', 'packageOptions', 'defaultPackage'));
     }
 
     /**
@@ -143,7 +148,7 @@ class InvitationController extends Controller
     {
         $request->validate([
             'template_id' => ['required', 'exists:templates,id'],
-            'paket' => ['required', 'in:hemat,pro,unlimited'],
+            'paket' => ['required', Rule::in(app(PackageService::class)->keys())],
             'slug' => ['required', 'string', 'alpha_dash', 'unique:invitations,slug'],
             'nama_panggilan_pria' => ['required', 'string', 'max:100'],
             'nama_lengkap_pria' => ['required', 'string', 'max:255'],
@@ -181,13 +186,15 @@ class InvitationController extends Controller
                     'status' => 'active',
                 ]);
 
-                // Buat default event
-                $invitation->events()->create([
-                    'nama_acara' => 'Akad Nikah',
-                    'tanggal_waktu' => now()->addDays(30),
-                    'lokasi_nama' => 'Gedung / Tempat Acara',
-                    'lokasi_alamat' => 'Alamat lengkap lokasi acara',
-                ]);
+                // Buat default event hanya jika paket mendukung jadwal acara.
+                if ($invitation->hasPackageFeature('events')) {
+                    $invitation->events()->create([
+                        'nama_acara' => 'Akad Nikah',
+                        'tanggal_waktu' => now()->addDays(30),
+                        'lokasi_nama' => 'Gedung / Tempat Acara',
+                        'lokasi_alamat' => 'Alamat lengkap lokasi acara',
+                    ]);
+                }
 
                 ActivityLog::create([
                     'user_id' => $user->id,
@@ -214,11 +221,19 @@ class InvitationController extends Controller
 
         $invitation->load(['events', 'galleries', 'loveStories', 'digitalWallets']);
 
-        return view('customer.invitation-edit', compact('invitation'));
+        $package = app(PackageService::class)->option($invitation->paket);
+        $usage = [
+            'events' => $invitation->events->count(),
+            'love_stories' => $invitation->loveStories->count(),
+            'gallery_photos' => $invitation->galleries->count(),
+            'digital_wallets' => $invitation->digitalWallets->count(),
+        ];
+
+        return view('customer.invitation-edit', compact('invitation', 'package', 'usage'));
     }
 
     /**
-     * Update Undangan & Batasi Fitur Sesuai Paket / Tier
+     * Update undangan dengan validasi fitur & batas sesuai paket.
      */
     public function update(Request $request, Invitation $invitation)
     {
@@ -229,11 +244,32 @@ class InvitationController extends Controller
             'nama_lengkap_pria' => ['required', 'string', 'max:255'],
             'nama_panggilan_wanita' => ['required', 'string', 'max:100'],
             'nama_lengkap_wanita' => ['required', 'string', 'max:255'],
+            'nama_ortu_pria' => ['nullable', 'string', 'max:255'],
+            'nama_ortu_wanita' => ['nullable', 'string', 'max:255'],
             'foto_utama' => ['nullable', 'image', 'max:4096'],
+            'events' => ['nullable', 'array'],
+            'events.*.nama_acara' => ['nullable', 'string', 'max:255'],
+            'events.*.tanggal_waktu' => ['nullable', 'date'],
+            'events.*.lokasi_nama' => ['nullable', 'string', 'max:255'],
+            'events.*.lokasi_alamat' => ['nullable', 'string', 'max:1000'],
+            'events.*.google_maps_link' => ['nullable', 'string', 'max:2048'],
+            'love_stories' => ['nullable', 'array'],
+            'love_stories.*.judul' => ['nullable', 'string', 'max:255'],
+            'love_stories.*.tahun' => ['nullable', 'integer', 'between:1900,2100'],
+            'love_stories.*.deskripsi' => ['nullable', 'string', 'max:2000'],
+            'galeri_foto' => ['nullable', 'array'],
+            'galeri_foto.*' => ['nullable', 'image', 'max:4096'],
+            'digital_wallets' => ['nullable', 'array'],
+            'digital_wallets.*.penyedia' => ['nullable', 'string', 'max:100'],
+            'digital_wallets.*.no_rekening' => ['nullable', 'string', 'max:100'],
+            'digital_wallets.*.nama_pemilik' => ['nullable', 'string', 'max:150'],
         ]);
 
+        $package = app(PackageService::class);
+        $warnings = [];
+
         try {
-            DB::transaction(function () use ($request, $invitation) {
+            DB::transaction(function () use ($request, $invitation, $package, &$warnings) {
                 $data = $request->only([
                     'nama_panggilan_pria', 'nama_lengkap_pria', 'nama_ortu_pria',
                     'nama_panggilan_wanita', 'nama_lengkap_wanita', 'nama_ortu_wanita',
@@ -248,50 +284,10 @@ class InvitationController extends Controller
 
                 $invitation->update($data);
 
-                // Update Events (Paket Hemat max 1 event, Pro/Unlimited bisa banyak)
-                if ($request->has('events')) {
-                    $invitation->events()->delete();
-                    $eventsData = $request->input('events');
-                    if ($invitation->paket === 'hemat' && count($eventsData) > 1) {
-                        $eventsData = array_slice($eventsData, 0, 1);
-                    }
-                    foreach ($eventsData as $ev) {
-                        if (! empty($ev['nama_acara']) && ! empty($ev['tanggal_waktu'])) {
-                            $invitation->events()->create($ev);
-                        }
-                    }
-                }
-
-                // Fitur Khusus Paket Pro & Unlimited
-                if (in_array($invitation->paket, ['pro', 'unlimited'])) {
-                    // Update Love Stories
-                    if ($request->has('love_stories')) {
-                        $invitation->loveStories()->delete();
-                        foreach ($request->input('love_stories') as $ls) {
-                            if (! empty($ls['judul'])) {
-                                $invitation->loveStories()->create($ls);
-                            }
-                        }
-                    }
-
-                    // Upload Galeri Foto
-                    if ($request->hasFile('galeri_foto')) {
-                        foreach ($request->file('galeri_foto') as $photo) {
-                            $path = $photo->store('galleries', 'public');
-                            $invitation->galleries()->create(['foto_url' => $path]);
-                        }
-                    }
-
-                    // Update Digital Wallets
-                    if ($request->has('digital_wallets')) {
-                        $invitation->digitalWallets()->delete();
-                        foreach ($request->input('digital_wallets') as $dw) {
-                            if (! empty($dw['penyedia']) && ! empty($dw['no_rekening'])) {
-                                $invitation->digitalWallets()->create($dw);
-                            }
-                        }
-                    }
-                }
+                $this->syncEvents($request, $invitation, $package, $warnings);
+                $this->syncLoveStories($request, $invitation, $package, $warnings);
+                $this->syncGalleries($request, $invitation, $package, $warnings);
+                $this->syncDigitalWallets($request, $invitation, $package, $warnings);
 
                 ActivityLog::create([
                     'user_id' => auth()->id(),
@@ -301,11 +297,151 @@ class InvitationController extends Controller
                 ]);
             });
 
-            return redirect()->route('customer.invitations.edit', $invitation->id)
+            $redirect = redirect()->route('customer.invitations.edit', $invitation->id)
                 ->with('success', 'Perubahan undangan berhasil disimpan.');
+
+            if ($warnings !== []) {
+                $redirect->with('warning', implode(' ', array_unique($warnings)));
+            }
+
+            return $redirect;
 
         } catch (\Exception $e) {
             return back()->withErrors(['error' => 'Terjadi kesalahan saat menyimpan: '.$e->getMessage()]);
+        }
+    }
+
+    /**
+     * Sinkronisasi jadwal acara sesuai fitur & batas paket.
+     *
+     * @param  array<int, string>  $warnings
+     */
+    private function syncEvents(Request $request, Invitation $invitation, PackageService $package, array &$warnings): void
+    {
+        if (! $request->has('events')) {
+            return;
+        }
+
+        if (! $invitation->hasPackageFeature('events')) {
+            $warnings[] = "Jadwal acara tidak termasuk dalam paket {$invitation->packageLabel()}.";
+
+            return;
+        }
+
+        $events = collect($request->input('events', []))
+            ->filter(fn ($event) => is_array($event) && ! empty($event['nama_acara']) && ! empty($event['tanggal_waktu']))
+            ->values();
+
+        $limit = $package->limit($invitation->paket, 'events');
+
+        if ($limit !== null && $events->count() > $limit) {
+            $events = $events->take($limit);
+            $warnings[] = "Paket {$invitation->packageLabel()} hanya mendukung {$limit} acara. Acara selebihnya tidak disimpan.";
+        }
+
+        $invitation->events()->delete();
+
+        foreach ($events as $event) {
+            $invitation->events()->create($event);
+        }
+    }
+
+    /**
+     * @param  array<int, string>  $warnings
+     */
+    private function syncLoveStories(Request $request, Invitation $invitation, PackageService $package, array &$warnings): void
+    {
+        if (! $request->has('love_stories')) {
+            return;
+        }
+
+        if (! $invitation->hasPackageFeature('love_story')) {
+            $warnings[] = "Kisah cinta tidak termasuk dalam paket {$invitation->packageLabel()}.";
+
+            return;
+        }
+
+        $stories = collect($request->input('love_stories', []))
+            ->filter(fn ($story) => is_array($story) && ! empty($story['judul']))
+            ->values();
+
+        $limit = $package->limit($invitation->paket, 'love_stories');
+
+        if ($limit !== null && $stories->count() > $limit) {
+            $stories = $stories->take($limit);
+            $warnings[] = "Paket {$invitation->packageLabel()} hanya mendukung {$limit} kisah cinta. Sisanya tidak disimpan.";
+        }
+
+        $invitation->loveStories()->delete();
+
+        foreach ($stories as $story) {
+            $invitation->loveStories()->create($story);
+        }
+    }
+
+    /**
+     * @param  array<int, string>  $warnings
+     */
+    private function syncGalleries(Request $request, Invitation $invitation, PackageService $package, array &$warnings): void
+    {
+        if (! $request->hasFile('galeri_foto')) {
+            return;
+        }
+
+        if (! $invitation->hasPackageFeature('gallery')) {
+            $warnings[] = "Galeri foto tidak termasuk dalam paket {$invitation->packageLabel()}.";
+
+            return;
+        }
+
+        $files = $request->file('galeri_foto');
+        $files = is_array($files) ? $files : [$files];
+
+        $limit = $package->limit($invitation->paket, 'gallery_photos');
+        $existing = $invitation->galleries()->count();
+        $allowed = $limit === null ? count($files) : max(0, $limit - $existing);
+        $accepted = array_slice($files, 0, $allowed);
+
+        foreach ($accepted as $photo) {
+            $path = $photo->store('galleries', 'public');
+            $invitation->galleries()->create(['foto_url' => $path]);
+        }
+
+        if (count($files) > count($accepted)) {
+            $warnings[] = "Batas galeri paket {$invitation->packageLabel()} adalah {$limit} foto. ".(count($files) - count($accepted)).' foto tidak diunggah.';
+        }
+    }
+
+    /**
+     * @param  array<int, string>  $warnings
+     */
+    private function syncDigitalWallets(Request $request, Invitation $invitation, PackageService $package, array &$warnings): void
+    {
+        if (! $request->has('digital_wallets')) {
+            return;
+        }
+
+        if (! $invitation->hasPackageFeature('digital_wallet')) {
+            $warnings[] = "Dompet digital tidak termasuk dalam paket {$invitation->packageLabel()}.";
+
+            return;
+        }
+
+        $wallets = collect($request->input('digital_wallets', []))
+            ->filter(fn ($wallet) => is_array($wallet) && ! empty($wallet['penyedia']) && ! empty($wallet['no_rekening']))
+            ->values();
+
+        $limit = $package->limit($invitation->paket, 'digital_wallets');
+
+        if ($limit !== null && $wallets->count() > $limit) {
+            $wallets = $wallets->take($limit);
+            $warnings[] = "Paket {$invitation->packageLabel()} hanya mendukung {$limit} dompet digital. Sisanya tidak disimpan.";
+        }
+
+        $invitation->digitalWallets()->delete();
+
+        foreach ($wallets as $wallet) {
+            $invitation->digitalWallets()->create($wallet);
         }
     }
 

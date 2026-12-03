@@ -40,6 +40,10 @@ class GuestInteractionController extends Controller
     {
         $invitation = Invitation::where('slug', $slug)->firstOrFail();
 
+        if (! $invitation->hasPackageFeature('rsvp')) {
+            return back()->withErrors(['rsvp' => 'Fitur RSVP tidak tersedia pada paket undangan ini.']);
+        }
+
         $request->validate([
             'nama' => ['required', 'string', 'max:255'],
             'kehadiran' => ['required', 'in:hadir,tidak_hadir,ragu'],
@@ -55,14 +59,15 @@ class GuestInteractionController extends Controller
             'jumlah_pax' => $request->jumlah_pax,
         ]);
 
-        // 2. Simpan ucapan ke tabel wishes
-        // Simpan ucapan ke tabel wishes
-        Wish::create([
-            'invitation_id' => $invitation->id,
-            'nama' => $request->nama,
-            'pesan' => $request->pesan, // Langsung ambil dari request tanpa fallback string statis
-            'is_visible' => true,
-        ]);
+        // 2. Simpan ucapan hanya jika paket mendukung fitur ucapan.
+        if ($invitation->hasPackageFeature('wishes')) {
+            Wish::create([
+                'invitation_id' => $invitation->id,
+                'nama' => $request->nama,
+                'pesan' => $request->pesan,
+                'is_visible' => true,
+            ]);
+        }
 
         return back()->with('success', 'Konfirmasi dan ucapan berhasil dikirim!');
     }
@@ -87,13 +92,13 @@ class GuestInteractionController extends Controller
         $namaTamu = $guest ? $guest->nama_tamu : 'Tamu Undangan';
 
         $templateSlug = optional($invitation->template)->slug ?? 'merak-hijau';
-        $viewName = match($templateSlug) {
+        $viewName = match ($templateSlug) {
             'elegant-gold-classic', 'elegant-gold' => 'frontend.templates.elegant-gold',
             'minimalist-sage-green', 'sage-green' => 'frontend.templates.sage-green',
             default => 'frontend.templates.merak-hijau',
         };
 
-        if (!view()->exists($viewName)) {
+        if (! view()->exists($viewName)) {
             $viewName = 'frontend.templates.index';
         }
 

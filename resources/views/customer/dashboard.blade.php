@@ -97,7 +97,7 @@
                                                 /invitation/{{ $inv->slug }}
                                             </a>
                                         </td>
-                                        <td><span class="tag tag--primary">{{ $inv->paket }}</span></td>
+                                        <td><span class="tag tag--primary">{{ $inv->packageLabel() }}</span></td>
                                         <td>
                                             <span class="cell-strong">{{ $inv->guests_count }}</span>
                                             <span class="cell-muted">{{ $inv->rsvps_count }} RSVP &middot; {{ $inv->wishes_count }} ucapan</span>
