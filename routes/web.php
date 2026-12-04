@@ -39,7 +39,7 @@ use App\Http\Controllers\Customer\InvitationController;
 
 // Halaman Publik Undangan dengan Nama Tamu / Token
 Route::get('/invitation/{slug}', [InvitationController::class, 'showPublicInvitation'])->name('invitation.public');
-Route::get('/invitation/{slug}/{token}', [InvitationController::class, 'accessByGuestToken'])->name('invitation.guest');
+Route::get('/invitation/{slug}/{token}', [GuestInteractionController::class, 'accessByGuestToken'])->name('invitation.guest');
 
 // Kirim RSVP & Ucapan Publik
 Route::post('/invitation/{slug}/interaction', [GuestInteractionController::class, 'storeRsvpAndWish'])->name('invitation.interaction');

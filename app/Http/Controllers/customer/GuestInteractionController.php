@@ -60,11 +60,13 @@ class GuestInteractionController extends Controller
         ]);
 
         // 2. Simpan ucapan hanya jika paket mendukung fitur ucapan.
-        if ($invitation->hasPackageFeature('wishes')) {
+        $pesan = trim((string) $request->input('pesan'));
+
+        if ($invitation->hasPackageFeature('wishes') && $pesan !== '') {
             Wish::create([
                 'invitation_id' => $invitation->id,
                 'nama' => $request->nama,
-                'pesan' => $request->pesan,
+                'pesan' => $pesan,
                 'is_visible' => true,
             ]);
         }
