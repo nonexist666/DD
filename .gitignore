@@ -1,8 +1,13 @@
 *.log
 .DS_Store
 .env
+.env.*
+!.env.example
 .env.backup
 .env.production
+# Markdown documentation and local notes
+*.md
+.claude/settings.local.json
 .phpactor.json
 .phpunit.result.cache
 /.codex
